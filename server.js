@@ -29,66 +29,52 @@ async function get(endpoint) {
 }
 
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", service: "VERDANT read-only" });
+  res.json({
+    status: "ok",
+    service: "VERDANT read-only"
+  });
 });
 
 app.get("/api/kalshi/markets", async (_req, res) => {
   try {
-    let cursor = "";
-    const found = new Map();
-    let pages = 0;
+    const params = new URLSearchParams({
+      series_ticker: "KXBTC15M",
+      status: "open",
+      limit: "1000"
+    });
 
-    for (let i = 0; i < 10; i++) {
-      const params = new URLSearchParams({
-        status: "open",
-        limit: "1000"
-      });
+    const data = await get("/markets?" + params.toString());
 
-      if (cursor) params.set("cursor", cursor);
-
-      const data = await get("/markets?" + params.toString());
-      pages++;
-
-      const markets = Array.isArray(data.markets)
-        ? data.markets
-        : [];
-
-      for (const market of markets) {
-        const searchable = [
-          market.ticker,
-          market.title,
-          market.subtitle,
-          market.event_ticker,
-          market.series_ticker
-        ].filter(Boolean).join(" ").toLowerCase();
-
-        if (
-          searchable.includes("bitcoin") ||
-          searchable.includes("btc")
-        ) {
-          found.set(market.ticker, market);
-        }
-      }
-
-      cursor = data.cursor || "";
-
-      if (!cursor || markets.length === 0) break;
-    }
-
-    const markets = [...found.values()];
+    const markets = Array.isArray(data.markets)
+      ? data.markets
+      : [];
 
     res.json({
-      source: "Kalshi public market data",
+      source: "Kalshi KXBTC15M",
       count: markets.length,
-      pages_scanned: pages,
-      markets
+      markets: markets.map(m => ({
+        ticker: m.ticker,
+        title: m.title,
+        subtitle: m.subtitle,
+        status: m.status,
+        yes_bid: m.yes_bid_dollars,
+        yes_ask: m.yes_ask_dollars,
+        no_bid: m.no_bid_dollars,
+        no_ask: m.no_ask_dollars,
+        last_price: m.last_price_dollars,
+        volume: m.volume_fp,
+        open_time: m.open_time,
+        close_time: m.close_time,
+        event_ticker: m.event_ticker,
+        series_ticker: m.series_ticker
+      }))
     });
 
   } catch (error) {
     console.error("Kalshi error:", error.message);
 
     res.status(502).json({
-      error: "Could not retrieve Kalshi markets",
+      error: "Could not retrieve Bitcoin markets",
       detail: error.message
     });
   }
@@ -98,7 +84,9 @@ app.get("/api/kalshi/market/:ticker", async (req, res) => {
   const ticker = req.params.ticker;
 
   if (!/^[A-Za-z0-9_-]+$/.test(ticker)) {
-    return res.status(400).json({ error: "Invalid ticker" });
+    return res.status(400).json({
+      error: "Invalid ticker"
+    });
   }
 
   try {
@@ -117,7 +105,9 @@ app.get("/api/kalshi/market/:ticker", async (req, res) => {
 });
 
 app.get("*", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(
+    path.join(__dirname, "public", "index.html")
+  );
 });
 
 app.listen(PORT, "0.0.0.0", () => {
