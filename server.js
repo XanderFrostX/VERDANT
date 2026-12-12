@@ -5,6 +5,7 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BASE = "https://external-api.kalshi.com/trade-api/v2";
+const SERIES = "KXBTC15M";
 
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -38,36 +39,58 @@ app.get("/api/health", (_req, res) => {
 app.get("/api/kalshi/markets", async (_req, res) => {
   try {
     const params = new URLSearchParams({
-      series_ticker: "KXBTC15M",
+      series_ticker: SERIES,
       status: "open",
-      limit: "1000"
+      with_nested_markets: "true",
+      limit: "200"
     });
 
-    const data = await get("/markets?" + params.toString());
+    const data = await get("/events?" + params.toString());
 
-    const markets = Array.isArray(data.markets)
-      ? data.markets
+    const events = Array.isArray(data.events)
+      ? data.events
       : [];
 
+    const markets = [];
+
+    for (const event of events) {
+      if (event.series_ticker !== SERIES) continue;
+
+      const nested = Array.isArray(event.markets)
+        ? event.markets
+        : [];
+
+      for (const market of nested) {
+        if (
+          market.ticker &&
+          market.ticker.startsWith(SERIES + "-")
+        ) {
+          markets.push({
+            ticker: market.ticker,
+            title: market.title || event.title,
+            subtitle: market.subtitle || event.sub_title,
+            status: market.status,
+            yes_bid: market.yes_bid_dollars,
+            yes_ask: market.yes_ask_dollars,
+            no_bid: market.no_bid_dollars,
+            no_ask: market.no_ask_dollars,
+            last_price: market.last_price_dollars,
+            volume: market.volume_fp,
+            open_time: market.open_time,
+            close_time: market.close_time,
+            event_ticker: event.event_ticker,
+            series_ticker: event.series_ticker
+          });
+        }
+      }
+    }
+
     res.json({
-      source: "Kalshi KXBTC15M",
+      source: "Kalshi BTC 15-minute series",
+      series: SERIES,
+      events_found: events.length,
       count: markets.length,
-      markets: markets.map(m => ({
-        ticker: m.ticker,
-        title: m.title,
-        subtitle: m.subtitle,
-        status: m.status,
-        yes_bid: m.yes_bid_dollars,
-        yes_ask: m.yes_ask_dollars,
-        no_bid: m.no_bid_dollars,
-        no_ask: m.no_ask_dollars,
-        last_price: m.last_price_dollars,
-        volume: m.volume_fp,
-        open_time: m.open_time,
-        close_time: m.close_time,
-        event_ticker: m.event_ticker,
-        series_ticker: m.series_ticker
-      }))
+      markets
     });
 
   } catch (error) {
@@ -93,9 +116,7 @@ app.get("/api/kalshi/market/:ticker", async (req, res) => {
     const data = await get(
       "/markets/" + encodeURIComponent(ticker)
     );
-
     res.json(data);
-
   } catch (error) {
     res.status(502).json({
       error: "Could not retrieve market",
