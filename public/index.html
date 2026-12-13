@@ -3,186 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08110f">
-<title>VERDANT Market Desk</title>
+<meta name="theme-color" content="#211811">
+<title>VERDANT | Bitcoin Market Desk</title>
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--bg:#17120e;--panel:#241b14;--panel2:#1c1712;--line:#493629;--text:#f5eadc;--muted:#b9a694;--mint:#9bd6b0;--green:#8bd5a6;--red:#f08b78;--gold:#e4b879;--shadow:0 12px 32px #08060455}
 *{box-sizing:border-box}
-body{margin:0;background:#08110f;color:#edf7f0;font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:22px}
-main{max-width:980px;margin:auto}
-.brand{color:#77d6a1;font-weight:850;letter-spacing:.18em;font-size:27px}
-.muted{color:#9bb0a5}
-.panel{background:#102019;border:1px solid #244333;border-radius:15px;padding:18px;margin:15px 0}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#493322 0,#211811 42%,#17120e 78%);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:22px}
+main{max-width:1060px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 22px}
+.brand{color:var(--mint);font-weight:900;letter-spacing:.2em;font-size:27px}
+.eyebrow{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:8px 0}
+h2{font-size:20px;margin:0 0 8px}
+h3{font-size:17px;margin:0 0 7px}
+p{margin:8px 0}
+.muted{color:var(--muted)}
+.note{font-size:13px;line-height:1.55}
+.panel{background:linear-gradient(145deg,#2a2018,#211912);border:1px solid var(--line);border-radius:17px;padding:19px;margin:15px 0;box-shadow:var(--shadow)}
 .stats,.grid,.signal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
-.big{font-size:24px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}
-button{background:#77d6a1;color:#062015;border:0;border-radius:9px;padding:13px 17px;font-weight:800;cursor:pointer}
+.big{font-size:23px;font-weight:800;margin-top:5px;overflow-wrap:anywhere}
+.metric,.signal-box{background:#1b1712;border:1px solid #49382a;border-radius:12px;padding:13px;min-width:0}
+.metric strong,.signal-box strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere}
+.metric .muted,.signal-box .muted{font-size:12px}
+.good{color:var(--green)}.bad{color:var(--red)}.neutral{color:var(--gold)}
+.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid #66503a;border-radius:30px;padding:5px 10px;font-size:12px;color:var(--mint)}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #8bd5a622}
+button,.tab{background:#9bd6b0;color:#182016;border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}
-.metric,.signal-box{background:#0b1712;border:1px solid #244333;border-radius:11px;padding:13px;min-width:0}
-.metric strong,.signal-box strong{display:block;font-size:21px;margin-top:6px;overflow-wrap:anywhere}
-.market{border-top:1px solid #244333;padding:17px 0}
-.ticker{color:#77d6a1;font:12px ui-monospace,monospace;overflow-wrap:anywhere;margin:5px 0}
-.tag{display:inline-block;border:1px solid #315541;border-radius:20px;padding:4px 9px;font-size:12px;color:#9bb0a5}
-.good{color:#77d6a1}.bad{color:#ffb5a5}.neutral{color:#f2d58a}
-.note{font-size:13px;line-height:1.6}
-.signal{font-size:29px;font-weight:800;margin:8px 0}
-.warning{border-color:#765b32}
-.chart-wrap{position:relative;width:100%;height:330px;background:#0b1712;border:1px solid #244333;border-radius:12px;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
-.chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;font-size:12px;color:#9bb0a5}
+button.secondary,.tab{background:#33271d;color:var(--text);border:1px solid #594332}
+button.secondary:hover,.tab:hover{border-color:var(--mint)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.tab.active{background:var(--mint);color:#172017;border-color:var(--mint)}
+.signal{font-size:30px;font-weight:900;margin:8px 0}
+.warning{border-color:#80613b;background:#2b2117}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chart-wrap{position:relative;width:100%;height:380px;background:#17140f;border:1px solid #49382a;border-radius:13px;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.chart-legend{display:flex;gap:15px;flex-wrap:wrap;margin:10px 0;font-size:12px;color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.history-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:9px 0;border-bottom:1px solid #244333;font-size:13px}
-@media(max-width:500px){body{padding:15px}.panel{padding:14px}h1{font-size:26px}.chart-wrap{height:280px}.history-row{grid-template-columns:1fr auto;gap:5px}.history-row span:last-child{grid-column:1/-1}}
+.chart-tooltip{position:absolute;display:none;pointer-events:none;background:#100d0aee;border:1px solid #70543b;border-radius:9px;padding:8px 10px;font-size:12px;z-index:2;white-space:nowrap;box-shadow:var(--shadow)}
+.chart-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chart-meta .tag{font-variant-numeric:tabular-nums}
+.history-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:10px 0;border-bottom:1px solid #493629;font-size:13px}
+.market{border-top:1px solid #493629;padding:17px 0}
+.ticker{color:var(--mint);font:12px ui-monospace,monospace;overflow-wrap:anywhere;margin:5px 0}
+.signalbar{height:8px;background:#493629;border-radius:20px;overflow:hidden;margin-top:8px}
+.signalbar span{display:block;height:100%;background:var(--mint);border-radius:20px}
+footer{padding:12px 0 30px}
+@media(max-width:600px){body{padding:12px}.panel{padding:14px;border-radius:14px}.chart-wrap{height:310px}.history-row{grid-template-columns:1fr auto;gap:5px}.history-row span:last-child{grid-column:1/-1}header{align-items:flex-start}}
 </style>
 </head>
 <body>
 <main>
-<div class="brand">VERDANT</div>
-<p class="muted">Market intelligence Â· Kalshi read-only connection</p>
-<h1>Bitcoin 15-minute market desk</h1>
-<p class="muted">Live market information, BTC momentum analysis and probability comparison. Read-only: no trading or account access.</p>
+<header>
+ <div><div class="brand">VERDANT</div><div class="eyebrow">Market intelligence Â· Read-only</div></div>
+ <span class="tag"><i class="pulse"></i> LIVE DATA</span>
+</header>
+<h1>Bitcoin market desk</h1>
+<p class="muted">A clearer view of BTC momentum, one-minute price action and Kalshi's 15-minute contracts.</p>
 
 <div class="stats">
- <div class="panel"><div class="muted">Backend</div><div class="big" id="backend">Checkingâ¦</div></div>
- <div class="panel"><div class="muted">Kalshi feed</div><div class="big" id="feed">Checkingâ¦</div></div>
- <div class="panel"><div class="muted">BTC spot price</div><div class="big" id="btc">Loadingâ¦</div></div>
- <div class="panel"><div class="muted">Markets found</div><div class="big" id="count">â</div></div>
+ <div class="metric"><span class="muted">Backend</span><strong id="backend">Checkingâ¦</strong></div>
+ <div class="metric"><span class="muted">Kalshi feed</span><strong id="feed">Checkingâ¦</strong></div>
+ <div class="metric"><span class="muted">BTC spot price</span><strong id="btc">Loadingâ¦</strong></div>
+ <div class="metric"><span class="muted">Open markets</span><strong id="count">â</strong></div>
 </div>
 
-<div class="panel">
-<h2>VERDANT independent analyst</h2>
-<p class="muted note">Experimental momentum model using completed BTC one-minute candles. Percentages are heuristic scores, not calibrated probabilities or verified winning chances.</p>
-<div class="signal" id="direction">Analyzingâ¦</div>
-<div class="signal-grid">
- <div class="signal-box"><span class="muted">Model UP estimate</span><strong id="modelUp">â</strong></div>
- <div class="signal-box"><span class="muted">Model DOWN estimate</span><strong id="modelDown">â</strong></div>
- <div class="signal-box"><span class="muted">5-minute momentum</span><strong id="momentum5">â</strong></div>
- <div class="signal-box"><span class="muted">15-minute momentum</span><strong id="momentum15">â</strong></div>
- <div class="signal-box"><span class="muted">Signal strength</span><strong id="strength">â</strong></div>
- <div class="signal-box"><span class="muted">Candle data</span><strong id="candleStatus">Waiting</strong></div>
-</div>
-<div class="panel warning" style="margin-bottom:0"><strong id="tradeStatus">Waiting for analysis</strong><p class="muted note" id="analysisNote">Waiting for recent BTC candle data.</p></div>
-<p class="muted note" id="analysisUpdated">Last analysis: waiting.</p>
-</div>
+<section class="panel">
+ <div class="chart-head"><div><div class="eyebrow">Signal engine</div><h2>VERDANT independent analyst</h2></div><span class="tag" id="signalBadge">Calculating</span></div>
+ <p class="muted note">Momentum scores use recent completed BTC candles. They are experimental indicators, not calibrated probabilities or guaranteed forecasts.</p>
+ <div class="signal" id="direction">Analyzingâ¦</div>
+ <div class="signal-grid">
+  <div class="signal-box"><span class="muted">Model UP score</span><strong id="modelUp">â</strong><div class="signalbar"><span id="upBar" style="width:50%"></span></div></div>
+  <div class="signal-box"><span class="muted">Model DOWN score</span><strong id="modelDown">â</strong><div class="signalbar"><span id="downBar" style="width:50%"></span></div></div>
+  <div class="signal-box"><span class="muted">5-minute momentum</span><strong id="momentum5">â</strong></div>
+  <div class="signal-box"><span class="muted">15-minute momentum</span><strong id="momentum15">â</strong></div>
+  <div class="signal-box"><span class="muted">Signal strength</span><strong id="strength">â</strong></div>
+  <div class="signal-box"><span class="muted">Candle feed</span><strong id="candleStatus">Waiting</strong></div>
+ </div>
+ <div class="panel warning" style="margin-bottom:0"><strong id="tradeStatus">Waiting for analysis</strong><p class="muted note" id="analysisNote">Waiting for recent BTC candle data.</p></div>
+ <p class="muted note" id="analysisUpdated">Last analysis: waiting.</p>
+</section>
 
-<div class="panel">
-<h2>Live BTC candlestick chart</h2>
-<p class="muted note">Each candle represents one BTC/USDT one-minute segment. Green means the segment closed above its open; red means it closed below. The newest candle may still be forming.</p>
-<div class="grid" style="margin-bottom:12px">
- <div class="metric"><span class="muted note">Latest candle</span><strong id="latestCandle">Waitingâ¦</strong></div>
- <div class="metric"><span class="muted note">Current 1-minute segment closes in</span><strong id="candleCountdown">â</strong></div>
- <div class="metric"><span class="muted note">Kalshi contract closes in</span><strong id="contractCountdown">â</strong></div>
-</div>
-<div class="chart-legend">
- <span><i class="dot" style="background:#77d6a1"></i>Bullish close</span>
- <span><i class="dot" style="background:#ff786e"></i>Bearish close</span>
- <span>Wicks show each segment's high and low</span>
-</div>
-<div class="chart-wrap"><canvas id="candleChart" aria-label="BTC one-minute candlestick chart"></canvas></div>
-<p class="muted note" id="chartUpdated">Waiting for candle data.</p>
-</div>
+<section class="panel">
+ <div class="chart-head"><div><div class="eyebrow">BTC / USDT Â· Spot</div><h2>Live candlestick chart</h2><p class="muted note">Green = candle closed above its open. Red = candle closed below its open. Wicks show each segment's high and low.</p></div><span class="tag"><i class="pulse"></i> Auto-updating</span></div>
+ <div class="tabs" role="group" aria-label="Chart timeframe">
+  <button class="tab active" data-timeframe="1" type="button">1 minute</button>
+  <button class="tab" data-timeframe="5" type="button">5 minutes</button>
+  <button class="tab" data-timeframe="15" type="button">15 minutes</button>
+ </div>
+ <div class="chart-meta">
+  <span class="tag">Latest close <b id="latestCandle">â</b></span>
+  <span class="tag">This candle closes in <b id="candleCountdown">â</b></span>
+  <span class="tag">Kalshi closes in <b id="contractCountdown">â</b></span>
+ </div>
+ <div class="chart-legend"><span><i class="dot" style="background:#8bd5a6"></i>Bullish</span><span><i class="dot" style="background:#f08b78"></i>Bearish</span><span>Hover or tap a candle for OHLC details</span></div>
+ <div class="chart-wrap"><canvas id="candleChart" aria-label="BTC candlestick chart"></canvas><div class="chart-tooltip" id="chartTooltip"></div></div>
+ <p class="muted note" id="chartUpdated">Waiting for candle data.</p>
+</section>
 
-<div class="panel">
-<h2>Signal history</h2>
-<p class="muted note">Stores one snapshot per completed one-minute candle on this device. This is a record of VERDANT's displayed signals, not a verified performance report.</p>
-<div class="grid" style="margin-bottom:10px">
- <div class="metric"><span class="muted note">Recorded signals</span><strong id="historyCount">0</strong></div>
- <div class="metric"><span class="muted note">Latest saved signal</span><strong id="historyLatest">â</strong></div>
-</div>
-<div id="signalHistory" class="muted note">No signal history yet.</div>
-</div>
+<section class="panel">
+ <div class="eyebrow">Performance journal</div><h2>Signal history</h2>
+ <p class="muted note">One snapshot is saved per completed one-minute candle in this browser. History is local to this device and does not prove signal accuracy.</p>
+ <div class="grid"><div class="metric"><span class="muted">Saved signals</span><strong id="historyCount">0</strong></div><div class="metric"><span class="muted">Latest saved signal</span><strong id="historyLatest">â</strong></div></div>
+ <div id="signalHistory" class="muted note" style="margin-top:8px">No signal history yet.</div>
+</section>
 
-<div class="panel">
-<div class="muted">Bitcoin market feed</div>
-<button id="refresh" style="margin-top:12px">Refresh now</button>
-<p class="muted note" id="updated">Waiting for market data.</p>
-<div class="muted" id="markets" style="margin-top:12px">Loading BTC 15-minute marketsâ¦</div>
-</div>
+<section class="panel">
+ <div class="chart-head"><div><div class="eyebrow">Prediction market</div><h2>Kalshi 15-minute market feed</h2></div><button id="refresh">Refresh now</button></div>
+ <p class="muted note" id="updated">Waiting for market data.</p>
+ <div class="muted" id="markets">Loading BTC 15-minute marketsâ¦</div>
+</section>
 
-<div class="panel">
-<h2>How to read VERDANT</h2>
-<p class="muted note">Kalshi midpoint is market pricing derived from bid and ask. The experimental model uses recent price momentum and candle direction. A difference between them is not proof of an edge. No signal is a trade recommendation.</p>
-<p class="muted note">The chart displays BTC/USDT spot candles, not Kalshi contract prices. Candle close markers show the end of each one-minute segment. The Kalshi contract countdown is shown separately.</p>
-<p class="muted note">If candle data is missing, the analyst displays unavailable rather than inventing a result. Always verify contract wording and settlement rules on Kalshi.</p>
-</div>
-
-<footer class="muted note">
-VERDANT uses public read-only data. BTC spot and candle data are fetched through the backend. Kalshi market data is public. No API key, trading permission, or account access is used.
-<br><br>Automatic refresh: Kalshi every 5 seconds Â· BTC spot every 10 seconds Â· candle chart and momentum analysis every 15 seconds Â· countdown every second.
-</footer>
+<section class="panel">
+ <h2>How to use the desk</h2>
+ <p class="muted note">The chart shows BTC/USDT spot prices, not Kalshi contract prices. The 1m, 5m and 15m views are built from the one-minute candle feed. Candle timers use UTC-aligned segments; the Kalshi contract timer uses the market's close time returned by the feed.</p>
+ <p class="muted note">Kalshi's YES midpoint is derived from its bid and ask. A gap between the experimental momentum score and Kalshi pricing is not proof of an edge. No signal is a trade recommendation.</p>
+</section>
+<footer class="muted note">Public read-only data only. No API key, trading permission or account access is used. Faster refresh: BTC spot every 2 seconds Â· candles every 5 seconds Â· Kalshi markets every 5 seconds Â· countdown every second. Actual freshness depends on the backend and upstream data providers.</footer>
 </main>
-
 <script>
 "use strict";
-const $ = id => document.getElementById(id);
-let currentMarkets=[],lastAnalysis=null,latestCandles=[],marketBusy=false,btcBusy=false,candleBusy=false;
-const HISTORY_KEY="verdant_signal_history_v1";
-function setText(id,value,cls){const e=$(id);e.textContent=value;if(cls)e.className=cls}
-function toProbability(value){if(value===null||value===undefined||value==="")return null;const n=Number(value);if(!Number.isFinite(n))return null;return n>1?n/100:n}
-function money(value){const n=toProbability(value);return n===null?"â":"$"+n.toFixed(2)}
-function midpoint(bid,ask,last){const b=toProbability(bid),a=toProbability(ask);if(b!==null&&a!==null)return(b+a)/2;return last===null||last===undefined?null:toProbability(last)}
-function percent(value){return value===null?"â":(value*100).toFixed(1)+"%"}
-function signedPercent(value){return value===null?"â":(value>=0?"+":"")+(value*100).toFixed(3)+"%"}
-function countdown(closeTime){if(!closeTime)return"Unavailable";const end=new Date(closeTime).getTime();if(!Number.isFinite(end))return"Unavailable";const r=end-Date.now();if(r<=0)return"Closing / closed";const m=Math.floor(r/60000),s=Math.floor((r%60000)/1000);return m+"m "+s+"s"}
-function addMetric(grid,label,value){const item=document.createElement("div");item.className="metric";const small=document.createElement("span");small.className="muted note";small.textContent=label;const strong=document.createElement("strong");strong.textContent=String(value);item.append(small,strong);grid.append(item)}
-function renderMarkets(){
- const host=$("markets");host.replaceChildren();
- if(!currentMarkets.length){host.textContent="No open BTC 15-minute contracts returned. VERDANT will check again automatically.";host.className="muted";return}
- host.className="";
- currentMarkets.forEach(m=>{
-  const yes=midpoint(m.yes_bid,m.yes_ask,m.last_price),no=midpoint(m.no_bid,m.no_ask,null),card=document.createElement("section");card.className="market";
-  const title=document.createElement("h3");title.textContent=m.title||m.subtitle||"Bitcoin market";
-  const ticker=document.createElement("div");ticker.className="ticker";ticker.textContent=m.ticker||"";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=m.status||"Open";
-  const grid=document.createElement("div");grid.className="grid";
-  [["YES bid",money(m.yes_bid)],["YES ask",money(m.yes_ask)],["NO bid",money(m.no_bid)],["NO ask",money(m.no_ask)],["YES implied midpoint",percent(yes)],["NO implied midpoint",percent(no)],["Last traded price",money(m.last_price)],["Time remaining",countdown(m.close_time)],["Volume",m.volume??"â"]].forEach(([l,v])=>addMetric(grid,l,v));
-  const comparison=document.createElement("p");comparison.className="muted note";
-  if(lastAnalysis&&yes!==null){const d=(lastAnalysis.up-yes)*100;comparison.textContent="Experimental model UP score: "+percent(lastAnalysis.up)+" Â· Kalshi YES midpoint: "+percent(yes)+" Â· Difference: "+(d>=0?"+":"")+d.toFixed(1)+" percentage points."}
-  else comparison.textContent="Model vs Kalshi comparison unavailable.";
-  card.append(title,ticker,tag,grid,comparison);host.append(card);
- });
-}
-async function loadHealth(){try{const r=await fetch("/api/health",{cache:"no-store"});if(!r.ok)throw Error();setText("backend","Online","big good")}catch{setText("backend","Offline","big bad")}}
-async function loadBTC(){if(btcBusy)return;btcBusy=true;try{const r=await fetch("/api/btc/price",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.detail||d.error||"BTC price unavailable");const n=Number(d.price);if(!Number.isFinite(n)||n<=0)throw Error("Invalid BTC price");setText("btc",n.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2}),"big good")}catch{setText("btc","Unavailable","big bad")}finally{btcBusy=false}}
-async function refreshMarkets(){if(marketBusy)return;marketBusy=true;const b=$("refresh");b.disabled=true;b.textContent="Updatingâ¦";setText("feed","Connectingâ¦","big");try{const r=await fetch("/api/kalshi/markets",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.detail||d.error||"Kalshi request failed");currentMarkets=(Array.isArray(d.markets)?d.markets:[]).filter(m=>typeof m.ticker==="string"&&m.ticker.startsWith("KXBTC15M-"));setText("feed","Connected","big good");setText("count",currentMarkets.length);$("updated").textContent="Last market refresh: "+new Date().toLocaleTimeString();renderMarkets()}catch(e){setText("feed","Error","big bad");$("markets").textContent="Kalshi update failed: "+e.message;$("markets").className="bad"}finally{b.disabled=false;b.textContent="Refresh now";marketBusy=false}}
-function readHistory(){try{const x=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
-function saveSignal(candle,analysis){const history=readHistory(),stamp=candle.closeTime??candle.openTime;if(history.some(x=>x.stamp===stamp))return;history.unshift({stamp,at:new Date(stamp).toISOString(),direction:analysis.direction,up:analysis.up,down:analysis.down,move5:analysis.move5,move15:analysis.move15,close:candle.close});localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(0,100)));renderHistory()}
-function renderHistory(){const h=readHistory();setText("historyCount",h.length);setText("historyLatest",h.length?h[0].direction:"â");const host=$("signalHistory");host.replaceChildren();if(!h.length){host.textContent="No signal history yet.";return}h.slice(0,8).forEach(x=>{const row=document.createElement("div");row.className="history-row";const a=document.createElement("span");a.textContent=new Date(x.stamp).toLocaleString();const b=document.createElement("strong");b.textContent=x.direction;b.className=x.direction==="UP"?"good":x.direction==="DOWN"?"bad":"neutral";const c=document.createElement("span");c.textContent="UP "+(x.up*100).toFixed(1)+"% Â· close $"+Number(x.close).toFixed(2);row.append(a,b,c);host.append(row)})}
-function drawChart(){
- const canvas=$("candleChart"),wrap=canvas.parentElement,rect=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,rect.width),h=Math.max(220,rect.height);
- canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const candles=latestCandles.slice(-20);if(!candles.length){ctx.fillStyle="#9bb0a5";ctx.font="13px system-ui";ctx.fillText("Waiting for BTC candle dataâ¦",18,32);return}
- const pad={l:12,r:72,t:18,b:35},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
- const lows=candles.map(c=>c.low),highs=candles.map(c=>c.high),min=Math.min(...lows),max=Math.max(...highs),range=(max-min)||1,lo=min-range*.08,hi=max+range*.08;
- const y=p=>pad.t+(hi-p)/(hi-lo)*ch;
- ctx.font="11px system-ui";ctx.strokeStyle="#244333";ctx.fillStyle="#9bb0a5";ctx.lineWidth=1;
- for(let i=0;i<=4;i++){const yy=pad.t+ch*i/4,price=hi-(hi-lo)*i/4;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r+8,yy);ctx.stroke();ctx.fillText("$"+price.toFixed(2),w-pad.r+12,yy+4)}
- const step=cw/candles.length,bodyW=Math.max(5,Math.min(14,step*.58));
- candles.forEach((c,i)=>{const x=pad.l+step*(i+.5),up=c.close>=c.open,color=up?"#77d6a1":"#ff786e";ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-bodyW/2,top,bodyW,Math.max(2,bottom-top));if(i%Math.max(1,Math.floor(candles.length/5))===0||i===candles.length-1){ctx.fillStyle="#9bb0a5";ctx.fillText(new Date(c.openTime).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),x-18,h-11)}});
- const last=candles[candles.length-1];ctx.fillStyle=last.close>=last.open?"#77d6a1":"#ff786e";ctx.font="bold 12px system-ui";ctx.fillText("$"+last.close.toFixed(2),w-pad.r+10,Math.max(14,Math.min(h-40,y(last.close))));
-}
-async function analyzeBTC(){
- if(candleBusy)return;candleBusy=true;setText("candleStatus","Loadingâ¦");
- try{
-  const r=await fetch("/api/btc/klines",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.detail||d.error||"Candle feed unavailable");const rows=d.candles;if(!Array.isArray(rows)||rows.length<16)throw Error("Not enough candle history returned");
-  const parsed=rows.map(row=>({openTime:Number(Array.isArray(row)?row[0]:row.openTime),open:Number(Array.isArray(row)?row[1]:row.open),high:Number(Array.isArray(row)?row[2]:row.high),low:Number(Array.isArray(row)?row[3]:row.low),close:Number(Array.isArray(row)?row[4]:row.close),closeTime:Number(Array.isArray(row)?row[6]:row.closeTime)})).filter(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&c.open>0&&c.close>0);
-  if(parsed.length<16)throw Error("Insufficient valid candles");
-  latestCandles=parsed;drawChart();const lastRaw=parsed[parsed.length-1];$("latestCandle").textContent=(lastRaw.close>=lastRaw.open?"GREEN":"RED")+" Â· $"+lastRaw.close.toFixed(2);$("chartUpdated").textContent="Chart updated: "+new Date().toLocaleTimeString()+" Â· "+parsed.length+" one-minute segments shown in feed.";
-  const completed=parsed.filter(c=>Number.isFinite(c.closeTime)&&c.closeTime<Date.now()),candles=completed.length>=15?completed:parsed.slice(0,-1);if(candles.length<15)throw Error("Not enough completed candles");
-  const closes=candles.map(c=>c.close),last=closes.at(-1),fiveAgo=closes.at(-6),fifteenAgo=closes.at(-15),move5=(last-fiveAgo)/fiveAgo,move15=(last-fifteenAgo)/fifteenAgo,recent=candles.slice(-5),upC=recent.filter(c=>c.close>c.open).length,downC=recent.filter(c=>c.close<c.open).length,candleBias=(upC-downC)/5;
-  const score=.50*Math.max(-1,Math.min(1,move5/.0015))+.30*Math.max(-1,Math.min(1,move15/.003))+.20*candleBias,up=Math.max(.25,Math.min(.75,.5+score*.25)),down=1-up,strength=Math.abs(score);
-  let direction="NEUTRAL",status="NO TRADE SIGNAL",note="Momentum is weak or mixed. Wait for clearer conditions.",cls="signal";
-  if(score>=.25){direction="UP";status="UPWARD MOMENTUM";note="Recent BTC momentum is positive. This does not establish that the next contract will settle YES.";cls="signal good"}else if(score<=-.25){direction="DOWN";status="DOWNWARD MOMENTUM";note="Recent BTC momentum is negative. This does not establish that the next contract will settle NO.";cls="signal bad"}
-  const strengthLabel=strength>=.60?"Strong":strength>=.35?"Moderate":strength>=.25?"Developing":"Weak";
-  lastAnalysis={up,down,score,move5,move15};setText("direction",direction==="UP"?"BULLISH â":direction==="DOWN"?"BEARISH â":"NEUTRAL",cls);setText("modelUp",percent(up));setText("modelDown",percent(down));setText("momentum5",signedPercent(move5),move5>=0?"good":"bad");setText("momentum15",signedPercent(move15),move15>=0?"good":"bad");setText("strength",strengthLabel);setText("candleStatus","Live","good");setText("tradeStatus",status);$("analysisNote").textContent=note;$("analysisUpdated").textContent="Last analysis: "+new Date().toLocaleTimeString()+" Â· "+candles.length+" completed candles.";
-  const signalCandle=candles[candles.length-1];saveSignal(signalCandle,{direction,up,down,move5,move15});renderMarkets();
- }catch(e){lastAnalysis=null;setText("direction","ANALYSIS UNAVAILABLE","signal bad");["modelUp","modelDown","momentum5","momentum15","strength"].forEach(id=>setText(id,"â"));setText("candleStatus","Unavailable","bad");setText("tradeStatus","NO TRADE â DATA MISSING");$("analysisNote").textContent="Could not retrieve BTC candle history: "+e.message;$("analysisUpdated").textContent="Last analysis attempt: "+new Date().toLocaleTimeString();renderMarkets()}
- finally{candleBusy=false}
-}
-function updateCountdowns(){const now=Date.now(),nextMinute=(Math.floor(now/60000)+1)*60000;setText("candleCountdown",countdown(nextMinute));const m=currentMarkets.find(x=>x.close_time);setText("contractCountdown",m?countdown(m.close_time):"No active contract");if(currentMarkets.length)renderMarkets()}
-$("refresh").addEventListener("click",()=>{refreshMarkets();loadBTC();analyzeBTC()});
-window.addEventListener("resize",drawChart);
-loadHealth();loadBTC();refreshMarkets();analyzeBTC();renderHistory();updateCountdowns();
-setInterval(loadHealth,30000);setInterval(loadBTC,10000);setInterval(refreshMarkets,5000);setInterval(analyzeBTC,15000);setInterval(updateCountdowns,1000);
+const $=id=>document.getElementById(id);
+let currentMarkets=[],lastAnalysis=null,rawCandles=[],chartCandles=[],timeframe=1,marketBusy=false,btcBusy=false,candleBusy=false,chartHitBoxes=[];
+const HISTORY_KEY="verdant_signal_history_v2";
+const fmtPrice=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function setText(id,v,cls){const e=$(id);e.textContent=v;if(cls)e.className=cls}
+function prob(v){if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)?(n>1?n/100:n):null}
+function pct(v){return v===null?"â":(v*100).toFixed(1)+"%"}
+function money(v){const n=prob(v);return n===null?"â":fmtPrice(n)}
+function mid(b,a,last){const x=prob(b),y=prob(a);return x!==null&&y!==null?(x+y)/2:last==null?null:prob(last)}
+function countdown(ms){const s=Math.max(0,Math.ceil((ms-Date.now())/1000));return Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s"}
+function segmentCloseMs(mins){const span=mins*60000;return(Math.floor(Date.now()/span)+1)*span}
+function addMetric(grid,label,value){const d=document.createElement("div");d.className="metric";const s=document.createElement("span");s.className="muted note";s.textContent=label;const b=document.createElement("strong");b.textContent=String(value);d.append(s,b);grid.append(d)}
+function renderMarkets(){const host=$("markets");host.replaceChildren();if(!currentMarkets.length){host.textContent="No open BTC 15-minute contracts returned. The feed will retry automatically.";host.className="muted";return}host.className="";currentMarkets.forEach(m=>{const yes=mid(m.yes_bid,m.yes_ask,m.last_price),no=mid(m.no_bid,m.no_ask,null),card=document.createElement("section");card.className="market";const title=document.createElement("h3");title.textContent=m.title||m.subtitle||"Bitcoin market";const ticker=document.createElement("div");ticker.className="ticker";ticker.textContent=m.ticker||"";const tag=document.createElement("span");tag.className="tag";tag.textContent=m.status||"Open";const grid=document.createElement("div");grid.className="grid";[["YES bid",money(m.yes_bid)],["YES ask",money(m.yes_ask)],["NO bid",money(m.no_bid)],["NO ask",money(m.no_ask)],["YES midpoint",pct(yes)],["NO midpoint",pct(no)],["Last traded",money(m.last_price)],["Time remaining",m.close_time?countdown(new Date(m.close_time).getTime()):"â"],["Volume",m.volume??"â"]].forEach(([a,b])=>addMetric(grid,a,b));const p=document.createElement("p");p.className="muted note";if(lastAnalysis&&yes!==null){const diff=(lastAnalysis.up-yes)*100;p.textContent="VERDANT UP score "+pct(lastAnalysis.up)+" Â· Kalshi YES midpoint "+pct(yes)+" Â· Gap "+(diff>=0?"+":"")+diff.toFixed(1)+" points."}else p.textContent="Model comparison unavailable.";card.append(title,ticker,tag,grid,p);host.append(card)})}
+async function loadHealth(){try{const r=await fetch("/api/health",{cache:"no-store"});if(!r.ok)throw Error();setText("backend","Online","good")}catch{setText("backend","Offline","bad")}}
+async function loadBTC(){if(btcBusy)return;btcBusy=true;try{const r=await fetch("/api/btc/price",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error();const n=Number(d.price);if(!Number.isFinite(n)||n<=0)throw Error();setText("btc",fmtPrice(n),"good")}catch{setText("btc","Unavailable","bad")}finally{btcBusy=false}}
+async function refreshMarkets(){if(marketBusy)return;marketBusy=true;const b=$("refresh");b.disabled=true;b.textContent="Updatingâ¦";try{const r=await fetch("/api/kalshi/markets",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.detail||d.error||"Kalshi request failed");currentMarkets=(Array.isArray(d.markets)?d.markets:[]).filter(m=>typeof m.ticker==="string"&&m.ticker.startsWith("KXBTC15M-"));setText("feed","Connected","good");setText("count",currentMarkets.length);$("updated").textContent="Last market refresh: "+new Date().toLocaleTimeString();renderMarkets()}catch(e){setText("feed","Feed error","bad");$("markets").textContent="Kalshi update failed: "+e.message;$("markets").className="bad"}finally{b.disabled=false;b.textContent="Refresh now";marketBusy=false}}
+function parseRows(rows){return rows.map(r=>({openTime:Number(Array.isArray(r)?r[0]:r.openTime),open:Number(Array.isArray(r)?r[1]:r.open),high:Number(Array.isArray(r)?r[2]:r.high),low:Number(Array.isArray(r)?r[3]:r.low),close:Number(Array.isArray(r)?r[4]:r.close),volume:Number(Array.isArray(r)?r[5]:r.volume)||0,closeTime:Number(Array.isArray(r)?r[6]:r.closeTime)})).filter(c=>[c.openTime,c.open,c.high,c.low,c.close].every(Number.isFinite)&&c.open>0&&c.close>0)}
+function aggregate(candles,mins){if(mins===1)return candles.slice(-60);const span=mins*60000,map=new Map();candles.forEach(c=>{const start=Math.floor(c.openTime/span)*span;let a=map.get(start);if(!a){a={openTime:start,open:c.open,high:c.high,low:c.low,close:c.close,volume:c.volume,closeTime:start+span-1};map.set(start,a)}else{a.high=Math.max(a.high,c.high);a.low=Math.min(a.low,c.low);a.close=c.close;a.volume+=c.volume}});return [...map.values()].slice(-60)}
+function drawChart(){const canvas=$("candleChart"),wrap=canvas.parentElement,rect=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(280,rect.width),h=Math.max(220,rect.height);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);chartHitBoxes=[];const cs=chartCandles;if(!cs.length){ctx.fillStyle="#b9a694";ctx.font="13px system-ui";ctx.fillText("Waiting for BTC candlesâ¦",18,30);return}const pad={l:12,r:78,t:18,b:34},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,lo0=Math.min(...cs.map(c=>c.low)),hi0=Math.max(...cs.map(c=>c.high)),range=hi0-lo0||1,lo=lo0-range*.09,hi=hi0+range*.09,y=p=>pad.t+(hi-p)/(hi-lo)*ch;ctx.font="11px system-ui";ctx.strokeStyle="#493629";ctx.fillStyle="#b9a694";for(let i=0;i<=4;i++){const yy=pad.t+ch*i/4,price=hi-(hi-lo)*i/4;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r+5,yy);ctx.stroke();ctx.fillText(fmtPrice(price),w-pad.r+9,yy+4)}const step=cw/cs.length,bw=Math.max(3,Math.min(15,step*.62));cs.forEach((c,i)=>{const x=pad.l+step*(i+.5),up=c.close>=c.open,color=up?"#8bd5a6":"#f08b78",top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();ctx.fillRect(x-bw/2,top,bw,Math.max(2,bottom-top));chartHitBoxes.push({x1:x-step/2,x2:x+step/2,c});if(i%Math.max(1,Math.floor(cs.length/5))===0||i===cs.length-1){ctx.fillStyle="#b9a694";ctx.fillText(new Date(c.openTime).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),x-18,h-10)}});const last=cs.at(-1);ctx.fillStyle=last.close>=last.open?"#8bd5a6":"#f08b78";ctx.font="bold 12px system-ui";ctx.fillText(fmtPrice(last.close),w-pad.r+8,Math.max(14,Math.min(h-38,y(last.close))))}
+function showTooltip(ev){const canvas=$("candleChart"),rect=canvas.getBoundingClientRect(),x=ev.clientX-rect.left,hit=chartHitBoxes.find(b=>x>=b.x1&&x<=b.x2);const tip=$("chartTooltip");if(!hit){tip.style.display="none";return}const c=hit.c;tip.innerHTML="";const lines=[new Date(c.openTime).toLocaleString(),`O ${fmtPrice(c.open)} Â· H ${fmtPrice(c.high)}`,`L ${fmtPrice(c.low)} Â· C ${fmtPrice(c.close)}`,`Volume ${c.volume.toFixed(3)}`];lines.forEach(t=>{const d=document.createElement("div");d.textContent=t;tip.append(d)});tip.style.display="block";tip.style.left=Math.min(Math.max(4,x+10),rect.width-185)+"px";tip.style.top="10px"}
+function readHistory(){try{const a=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(a)?a:[]}catch{return[]}}
+function renderHistory(){const h=readHistory();setText("historyCount",h.length);setText("historyLatest",h.length?h[0].direction:"â");const host=$("signalHistory");host.replaceChildren();if(!h.length){host.textContent="No saved signals yet.";return}h.slice(0,10).forEach(x=>{const row=document.createElement("div");row.className="history-row";const a=document.createElement("span");a.textContent=new Date(x.stamp).toLocaleString();const b=document.createElement("strong");b.textContent=x.direction;b.className=x.direction==="UP"?"good":x.direction==="DOWN"?"bad":"neutral";const c=document.createElement("span");c.textContent="UP score "+(x.up*100).toFixed(1)+"% Â· BTC "+fmtPrice(x.close);row.append(a,b,c);host.append(row)})}
+function saveSignal(c,a){const h=readHistory(),stamp=c.openTime;if(h.some(x=>x.stamp===stamp))return;h.unshift({stamp,direction:a.direction,up:a.up,close:c.close});try{localStorage.setItem(HISTORY_KEY,JSON.stringify(h.slice(0,150)))}catch{}renderHistory()}
+async function analyzeBTC(){if(candleBusy)return;candleBusy=true;setText("candleStatus","Updatingâ¦");try{const r=await fetch("/api/btc/klines",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.detail||d.error||"Candle feed unavailable");if(!Array.isArray(d.candles)||d.candles.length<16)throw Error("Not enough candle history");rawCandles=parseRows(d.candles);if(rawCandles.length<16)throw Error("Invalid candle history");chartCandles=aggregate(rawCandles,timeframe);drawChart();const latest=rawCandles.at(-1);setText("latestCandle",(latest.close>=latest.open?"GREEN":"RED")+" Â· "+fmtPrice(latest.close));$("chartUpdated").textContent="Updated "+new Date().toLocaleTimeString()+" Â· "+chartCandles.length+" candles in "+timeframe+"m view.";const complete=rawCandles.filter(c=>Number.isFinite(c.closeTime)&&c.closeTime<Date.now());const cs=complete.length>=15?complete:rawCandles.slice(0,-1);if(cs.length<15)throw Error("Not enough completed candles");const closes=cs.map(c=>c.close),last=closes.at(-1),m5=(last-closes.at(-6))/closes.at(-6),m15=(last-closes.at(-15))/closes.at(-15),recent=cs.slice(-5),bias=(recent.filter(c=>c.close>c.open).length-recent.filter(c=>c.close<c.open).length)/5,score=.5*Math.max(-1,Math.min(1,m5/.0015))+.3*Math.max(-1,Math.min(1,m15/.003))+.2*bias,up=Math.max(.25,Math.min(.75,.5+score*.25)),down=1-up,strength=Math.abs(score);let direction="NEUTRAL",status="NO TRADE SIGNAL",note="Momentum is mixed or weak. Wait for clearer conditions.",cls="neutral";if(score>=.25){direction="UP";status="UPWARD MOMENTUM";note="Recent BTC momentum is positive, but this does not establish the next contract's settlement.";cls="good"}else if(score<=-.25){direction="DOWN";status="DOWNWARD MOMENTUM";note="Recent BTC momentum is negative, but this does not establish the next contract's settlement.";cls="bad"}lastAnalysis={up,down,score,m5,m15};setText("direction",direction==="UP"?"BULLISH â":direction==="DOWN"?"BEARISH â":"NEUTRAL", "signal "+cls);setText("signalBadge",direction==="NEUTRAL"?"No clear edge":direction+" momentum");setText("modelUp",pct(up));setText("modelDown",pct(down));$("upBar").style.width=(up*100)+"%";$("downBar").style.width=(down*100)+"%";setText("momentum5",(m5>=0?"+":"")+(m5*100).toFixed(3)+"%",m5>=0?"good":"bad");setText("momentum15",(m15>=0?"+":"")+(m15*100).toFixed(3)+"%",m15>=0?"good":"bad");setText("strength",strength>=.6?"Strong":strength>=.35?"Moderate":strength>=.25?"Developing":"Weak");setText("candleStatus","Live","good");setText("tradeStatus",status);$("analysisNote").textContent=note;$("analysisUpdated").textContent="Analyzed "+new Date().toLocaleTimeString()+" Â· "+cs.length+" completed candles.";saveSignal(cs.at(-1),{direction,up});renderMarkets()}catch(e){lastAnalysis=null;setText("candleStatus","Unavailable","bad");setText("direction","ANALYSIS UNAVAILABLE","signal bad");setText("signalBadge","Feed issue");["modelUp","modelDown","momentum5","momentum15","strength"].forEach(id=>setText(id,"â"));setText("tradeStatus","NO TRADE â DATA MISSING");$("analysisNote").textContent=e.message;$("analysisUpdated").textContent="Last attempt "+new Date().toLocaleTimeString()}finally{candleBusy=false}}
+function updateTimers(){const next=segmentCloseMs(timeframe);setText("candleCountdown",countdown(next));const m=currentMarkets.find(x=>x.close_time);setText("contractCountdown",m?countdown(new Date(m.close_time).getTime()):"No open contract");if(currentMarkets.length)renderMarkets()}
+document.querySelectorAll("[data-timeframe]").forEach(b=>b.addEventListener("click",()=>{timeframe=Number(b.dataset.timeframe);document.querySelectorAll("[data-timeframe]").forEach(x=>x.classList.toggle("active",x===b));chartCandles=aggregate(rawCandles,timeframe);drawChart();updateTimers()}));
+$("candleChart").addEventListener("pointermove",showTooltip);$("candleChart").addEventListener("pointerleave",()=>$("chartTooltip").style.display="none");$("candleChart").addEventListener("pointerdown",showTooltip);
+$("refresh").addEventListener("click",()=>{loadBTC();refreshMarkets();analyzeBTC()});window.addEventListener("resize",drawChart);
+loadHealth();loadBTC();refreshMarkets();analyzeBTC();renderHistory();updateTimers();
+setInterval(loadHealth,30000);setInterval(loadBTC,2000);setInterval(refreshMarkets,5000);setInterval(analyzeBTC,5000);setInterval(updateTimers,1000);
 </script>
 </body>
 </html>
