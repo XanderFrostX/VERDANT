@@ -83,7 +83,7 @@ button,.tab{border:1px solid #425a34;border-radius:9px;background:#b6e65a;color:
 <script>
 "use strict";
 const $=id=>document.getElementById(id),fmt=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-let markets=[],candles=[],view=[],tf=1,chartMode="candles",kalshiHistory=[],lastPrice=null,previousPrice=null,busy={btc:false,klines:false,markets:false},hit=[],analysis=null,lastAlertMove=0,lastAlertLevel=false,kalshiStream=null;
+let markets=[],candles=[],view=[],tf=1,chartMode="candles",kalshiHistory=[],kalshiAnim={from:null,to:null,start:0},kalshiRaf=0,lastPrice=null,previousPrice=null,busy={btc:false,klines:false,markets:false},hit=[],analysis=null,lastAlertMove=0,lastAlertLevel=false,kalshiStream=null;
 const HISTORY="verdant_terminal_history_v1";
 function txt(id,v,cls){const e=$(id);e.textContent=v;if(cls)e.className=cls}
 function pct(x){return(x*100).toFixed(1)+"%"}function prob(v){if(v==null||v==="")return null;let n=Number(v);return Number.isFinite(n)?(n>1?n/100:n):null}
@@ -101,31 +101,40 @@ function line(vals,color){x.beginPath();x.strokeStyle=color;x.lineWidth=1.5;vals
 
 function drawKalshiLine(){
  let cv=$("chart"),box=cv.parentElement,r=box.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(300,r.width),h=Math.max(250,r.height);
- cv.width=w*d;cv.height=h*d;let x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);hit=[];
+ const pw=Math.round(w*d),ph=Math.round(h*d);
+ if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+ let x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);hit=[];
  const active=markets.find(m=>String(m.ticker||"").startsWith("KXBTC15M-"))||markets[0];
- const pts=active?kalshiHistory.filter(p=>p.ticker===active.ticker):[];
- if(pts.length<2){
-  x.fillStyle="#91a296";x.font="13px system-ui";
-  x.fillText("Collecting live Kalshi YES prices…",18,30);
-  x.font="11px system-ui";x.fillText("The line begins drawing as new market updates arrive.",18,51);
-  return;
- }
+ const pts=active?kalshiHistory.filter(p=>p.ticker===active.ticker).slice(-120):[];
+ if(pts.length<2){x.fillStyle="#91a296";x.font="13px system-ui";x.fillText("Collecting live Kalshi YES prices…",18,30);x.font="11px system-ui";x.fillText("The line begins drawing as live updates arrive.",18,51);return}
+ const now=performance.now(),duration=950;
+ let progress=kalshiAnim.start?Math.max(0,Math.min(1,(now-kalshiAnim.start)/duration)):1;
+ let from=kalshiAnim.from??pts[pts.length-2].price,to=kalshiAnim.to??pts[pts.length-1].price;
+ // Smoothstep easing: visual interpolation only; actual market observations remain unchanged.
+ let eased=progress*progress*(3-2*progress),animated=from+(to-from)*eased;
+ const last=pts[pts.length-1],prev=pts[pts.length-2];
+ const virtualTime=prev.time+(last.time-prev.time)*progress;
+ const drawPts=pts.slice(0,-1).concat([{time:virtualTime,price:animated}]);
  const left=16,right=66,top=18,bottom=34,plotW=w-left-right,plotH=h-top-bottom;
- const vals=pts.map(p=>p.price),lo0=Math.min(...vals),hi0=Math.max(...vals);
+ const vals=pts.map(p=>p.price),lo0=Math.min(...vals,animated),hi0=Math.max(...vals,animated);
  let pad=Math.max((hi0-lo0)*.16,.015),lo=Math.max(0,lo0-pad),hi=Math.min(1,hi0+pad);
  if(hi-lo<.025){lo=Math.max(0,lo0-.0125);hi=Math.min(1,hi0+.0125)}
- const y=v=>top+(hi-v)/(hi-lo)*plotH,xx=i=>left+i*plotW/(pts.length-1);
+ const minT=drawPts[0].time,maxT=Math.max(virtualTime,drawPts[drawPts.length-1].time+1);
+ const xx=t=>left+(t-minT)/Math.max(1,maxT-minT)*plotW,y=v=>top+(hi-v)/(hi-lo)*plotH;
  x.font="10px system-ui";x.strokeStyle="#26372c";x.fillStyle="#91a296";
  for(let i=0;i<=4;i++){let yy=top+plotH*i/4,v=hi-(hi-lo)*i/4;x.beginPath();x.moveTo(left,yy);x.lineTo(w-right,yy);x.stroke();x.fillText((v*100).toFixed(1)+"¢",w-right+7,yy+3)}
- // subtle fill under the price line
  const grad=x.createLinearGradient(0,top,0,top+plotH);grad.addColorStop(0,"#43cf8333");grad.addColorStop(1,"#43cf8300");
- x.beginPath();pts.forEach((p,i)=>{let px=xx(i),py=y(p.price);if(i===0)x.moveTo(px,py);else x.lineTo(px,py)});x.lineTo(xx(pts.length-1),top+plotH);x.lineTo(xx(0),top+plotH);x.closePath();x.fillStyle=grad;x.fill();
- x.beginPath();x.lineWidth=2;x.strokeStyle="#b6e65a";pts.forEach((p,i)=>{let px=xx(i),py=y(p.price);if(i===0)x.moveTo(px,py);else x.lineTo(px,py)});x.stroke();
- const last=pts[pts.length-1],ly=y(last.price);x.fillStyle="#b6e65a";x.beginPath();x.arc(xx(pts.length-1),ly,3.5,0,Math.PI*2);x.fill();
- x.font="bold 11px system-ui";x.fillStyle="#b6e65a";x.fillText((last.price*100).toFixed(1)+"¢",w-right+7,Math.max(12,Math.min(top+plotH-3,ly)));
+ x.beginPath();drawPts.forEach((p,i)=>{let px=xx(p.time),py=y(p.price);if(i===0)x.moveTo(px,py);else x.lineTo(px,py)});x.lineTo(xx(drawPts.at(-1).time),top+plotH);x.lineTo(xx(drawPts[0].time),top+plotH);x.closePath();x.fillStyle=grad;x.fill();
+ x.beginPath();x.lineWidth=2;x.lineJoin="round";x.lineCap="round";x.strokeStyle="#b6e65a";drawPts.forEach((p,i)=>{let px=xx(p.time),py=y(p.price);if(i===0)x.moveTo(px,py);else x.lineTo(px,py)});x.stroke();
+ const ly=y(animated),lx=xx(virtualTime);x.fillStyle="#b6e65a";x.beginPath();x.arc(lx,ly,3.5,0,Math.PI*2);x.fill();
+ x.font="bold 11px system-ui";x.fillStyle="#b6e65a";x.fillText((to*100).toFixed(1)+"¢",w-right+7,Math.max(12,Math.min(top+plotH-3,ly)));
  x.font="10px system-ui";x.fillStyle="#91a296";
- [0,Math.floor((pts.length-1)/2),pts.length-1].forEach(i=>{let label=new Date(pts[i].time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});x.fillText(label,Math.max(left,Math.min(w-right-55,xx(i)-22)),h-12)});
- $("chartInfo").textContent=(active.title||active.ticker)+" · YES price · "+pts.length+" live points · latest "+(last.price*100).toFixed(1)+"¢ · "+new Date(last.time).toLocaleTimeString();
+ [0,Math.floor((drawPts.length-1)/2),drawPts.length-1].forEach(i=>{let label=new Date(drawPts[i].time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});x.fillText(label,Math.max(left,Math.min(w-right-55,xx(drawPts[i].time)-22)),h-12)});
+ $("chartInfo").textContent=(active.title||active.ticker)+" · YES price · "+pts.length+" observed points · latest actual "+(to*100).toFixed(1)+"¢ · animated display";
+}
+function animateKalshi(){
+ if(chartMode==="kalshi")drawKalshiLine();
+ kalshiRaf=requestAnimationFrame(animateKalshi);
 }
 function draw(){if(chartMode==="kalshi")drawKalshiLine();else drawCandles()}
 
@@ -148,7 +157,11 @@ async function loadMarkets(){if(busy.markets)return;busy.markets=true;try{let r=
 function renderMarkets(){let host=$("markets");host.replaceChildren();if(!markets.length){host.textContent="No open BTC 15-minute contracts returned.";return}markets.forEach(m=>{let yes=prob(m.yes_bid),ya=prob(m.yes_ask),no=prob(m.no_bid),na=prob(m.no_ask),last=prob(m.last_price),mid=yes!==null&&ya!==null?(yes+ya)/2:null,card=document.createElement("div");card.className="market";let h=document.createElement("h3");h.textContent=m.title||m.subtitle||"Bitcoin market";let t=document.createElement("div");t.className="ticker";t.textContent=m.ticker||"";let g=document.createElement("div");g.className="grid";[["YES bid",yes],["YES ask",ya],["NO bid",no],["NO ask",na],["YES midpoint",mid],["Last trade",last],["Time remaining",m.close_time?countdown(new Date(m.close_time).getTime()):null],["Volume",m.volume??"—"]].forEach(([label,v])=>{let z=document.createElement("div");z.className="metric";let s=document.createElement("small");s.textContent=label;let b=document.createElement("strong");b.textContent=typeof v==="number"?(["YES midpoint","Last trade","YES bid","YES ask","NO bid","NO ask"].includes(label)?pct(v):"$"+v.toFixed(2)):v===null?"—":String(v);z.append(s,b);g.append(z)});let p=document.createElement("p");p.className="muted note";p.textContent=analysis&&mid!==null?"VERDANT UP score "+pct(analysis.up)+" · Kalshi YES midpoint "+pct(mid)+".":"Model comparison unavailable.";card.append(h,t,g,p);host.append(card)})}
 function connectKalshiStream(){if(kalshiStream)kalshiStream.close();if(!("EventSource"in window)){txt("feed","Polling fallback","gold");return}kalshiStream=new EventSource("/api/kalshi/stream");kalshiStream.addEventListener("open",()=>{txt("feed","Live stream","good")});kalshiStream.addEventListener("status",ev=>{try{let d=JSON.parse(ev.data);if(d.websocket_status==="connected")txt("feed","Live stream","good");else txt("feed","Reconnecting","gold")}catch{}});kalshiStream.addEventListener("markets",ev=>{try{let d=JSON.parse(ev.data);markets=(d.markets||[]).filter(m=>String(m.ticker||"").startsWith("KXBTC15M-"));
  const stamp=Number(d.timestamp)||Date.now();
- markets.forEach(m=>{let bid=prob(m.yes_bid),ask=prob(m.yes_ask),trade=prob(m.last_price),price=trade!==null?trade:(bid!==null&&ask!==null?(bid+ask)/2:null);if(price!==null){let prior=kalshiHistory[kalshiHistory.length-1];if(!prior||prior.ticker!==m.ticker||prior.time!==stamp)kalshiHistory.push({ticker:m.ticker,time:stamp,price});}});
+ markets.forEach(m=>{let bid=prob(m.yes_bid),ask=prob(m.yes_ask),trade=prob(m.last_price),price=trade!==null?trade:(bid!==null&&ask!==null?(bid+ask)/2:null);if(price!==null){let prior=kalshiHistory[kalshiHistory.length-1];if(!prior||prior.ticker!==m.ticker||prior.time!==stamp){
+   let from=prior&&prior.ticker===m.ticker?prior.price:price;
+   kalshiAnim={from,to:price,start:performance.now()};
+   kalshiHistory.push({ticker:m.ticker,time:stamp,price});
+  }}});
  if(kalshiHistory.length>1800)kalshiHistory=kalshiHistory.slice(-1800);
  txt("feed","Live stream","good");txt("count",markets.length);$("marketUpdated").textContent="Live stream update "+new Date(stamp).toLocaleTimeString();renderMarkets();if(chartMode==="kalshi")drawKalshiLine();}catch(e){console.warn("Could not parse Kalshi stream event",e)}});kalshiStream.addEventListener("error",()=>{if(!kalshiStream||kalshiStream.readyState!==EventSource.OPEN)txt("feed","Reconnecting","gold")})}
 function timers(){txt("candleTimer",countdown(nextBoundary(tf)));let m=markets.find(x=>x.close_time);txt("contractTimer",m?countdown(new Date(m.close_time).getTime()):"â")}
@@ -158,6 +171,6 @@ $("chart").addEventListener("pointermove",tooltip);$("chart").addEventListener("
 $("saveAlerts").onclick=async()=>{localStorage.setItem("verdant_alert_settings",JSON.stringify({move:$("moveThreshold").value,level:$("priceLevel").value}));txt("alertStatus","Alert settings saved. Keep this page open for live checks.","good");if("Notification"in window&&Notification.permission==="default"){let p=await Notification.requestPermission();if(p==="granted")txt("alertStatus","Browser notifications enabled. Keep this page open for live checks.","good")} };
 try{let a=JSON.parse(localStorage.getItem("verdant_alert_settings")||"{}");if(a.move)$("moveThreshold").value=a.move;if(a.level)$("priceLevel").value=a.level}catch{}
 async function health(){try{let r=await fetch("/api/health",{cache:"no-store"});if(!r.ok)throw Error();txt("backend","Online","good")}catch{txt("backend","Offline","bad")}}
-health();loadBTC();loadCandles();loadMarkets();connectKalshiStream();renderHistory();timers();
+health();loadBTC();loadCandles();loadMarkets();connectKalshiStream();renderHistory();timers();animateKalshi();
 setInterval(health,30000);setInterval(loadBTC,2000);setInterval(loadCandles,5000);setInterval(()=>{if(!kalshiStream||kalshiStream.readyState!==EventSource.OPEN)loadMarkets()},5000);setInterval(timers,1000);
 </script></body></html>
