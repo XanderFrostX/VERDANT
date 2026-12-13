@@ -10,26 +10,24 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#08110f;color:#edf7f0;font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:22px}
-main{max-width:950px;margin:auto}
-.brand{color:#77d6a1;font-weight:800;letter-spacing:.18em;font-size:27px}
+main{max-width:980px;margin:auto}
+.brand{color:#77d6a1;font-weight:850;letter-spacing:.18em;font-size:27px}
 .muted{color:#9bb0a5}
 .panel{background:#102019;border:1px solid #244333;border-radius:15px;padding:18px;margin:15px 0}
-.stats,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.stats,.grid,.signal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
 .big{font-size:24px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}
 button{background:#77d6a1;color:#062015;border:0;border-radius:9px;padding:13px 17px;font-weight:800;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}
-.metric{background:#0b1712;border:1px solid #244333;border-radius:11px;padding:13px;min-width:0}
-.metric strong{display:block;font-size:21px;margin-top:6px;overflow-wrap:anywhere}
+.metric,.signal-box{background:#0b1712;border:1px solid #244333;border-radius:11px;padding:13px;min-width:0}
+.metric strong,.signal-box strong{display:block;font-size:21px;margin-top:6px;overflow-wrap:anywhere}
 .market{border-top:1px solid #244333;padding:17px 0}
 .ticker{color:#77d6a1;font:12px ui-monospace,monospace;overflow-wrap:anywhere;margin:5px 0}
 .tag{display:inline-block;border:1px solid #315541;border-radius:20px;padding:4px 9px;font-size:12px;color:#9bb0a5}
 .good{color:#77d6a1}
 .bad{color:#ffb5a5}
+.neutral{color:#f2d58a}
 .note{font-size:13px;line-height:1.6}
 .signal{font-size:29px;font-weight:800;margin:8px 0}
-.signal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.signal-box{background:#0b1712;border:1px solid #244333;border-radius:11px;padding:14px}
-.signal-box strong{display:block;font-size:22px;margin-top:7px}
 .warning{border-color:#765b32}
 footer{padding:12px 0 30px}
 @media(max-width:500px){body{padding:15px}.panel{padding:14px}h1{font-size:26px}}
@@ -37,363 +35,473 @@ footer{padding:12px 0 30px}
 </head>
 <body>
 <main>
+
 <div class="brand">VERDANT</div>
 <p class="muted">Market intelligence · Kalshi read-only connection</p>
 <h1>Bitcoin 15-minute market desk</h1>
-<p class="muted">Live market information, experimental momentum analysis and probability comparison. Read-only: no trading or access to funds.</p>
+<p class="muted">Live market information, BTC momentum analysis and probability comparison. Read-only: no trading or account access.</p>
 
 <div class="stats">
- <div class="panel"><div class="muted">Backend</div><div class="big" id="backend">Checking…</div></div>
- <div class="panel"><div class="muted">Kalshi feed</div><div class="big" id="feed">Not checked</div></div>
- <div class="panel"><div class="muted">BTC spot price</div><div class="big" id="btc">Loading…</div></div>
- <div class="panel"><div class="muted">Markets found</div><div class="big" id="count">—</div></div>
+ <div class="panel">
+  <div class="muted">Backend</div>
+  <div class="big" id="backend">Checking…</div>
+ </div>
+ <div class="panel">
+  <div class="muted">Kalshi feed</div>
+  <div class="big" id="feed">Checking…</div>
+ </div>
+ <div class="panel">
+  <div class="muted">BTC spot price</div>
+  <div class="big" id="btc">Loading…</div>
+ </div>
+ <div class="panel">
+  <div class="muted">Markets found</div>
+  <div class="big" id="count">—</div>
+ </div>
 </div>
 
 <div class="panel">
 <h2>VERDANT independent analyst</h2>
-<p class="muted note">Experimental estimate using recent BTC one-minute candles. This is separate from Kalshi's market-implied probability.</p>
+<p class="muted note">Experimental momentum model using completed BTC one-minute candles. Its percentages are heuristic scores, not calibrated probabilities or verified winning chances.</p>
+
 <div class="signal" id="direction">Analyzing…</div>
+
 <div class="signal-grid">
- <div class="signal-box"><span class="muted">Model UP estimate</span><strong id="modelUp">—</strong></div>
- <div class="signal-box"><span class="muted">Model DOWN estimate</span><strong id="modelDown">—</strong></div>
- <div class="signal-box"><span class="muted">5-minute momentum</span><strong id="momentum5">—</strong></div>
- <div class="signal-box"><span class="muted">15-minute momentum</span><strong id="momentum15">—</strong></div>
- <div class="signal-box"><span class="muted">Signal strength</span><strong id="strength">—</strong></div>
- <div class="signal-box"><span class="muted">Data status</span><strong id="candleStatus">Waiting</strong></div>
+ <div class="signal-box">
+  <span class="muted">Model UP estimate</span>
+  <strong id="modelUp">—</strong>
+ </div>
+ <div class="signal-box">
+  <span class="muted">Model DOWN estimate</span>
+  <strong id="modelDown">—</strong>
+ </div>
+ <div class="signal-box">
+  <span class="muted">5-minute momentum</span>
+  <strong id="momentum5">—</strong>
+ </div>
+ <div class="signal-box">
+  <span class="muted">15-minute momentum</span>
+  <strong id="momentum15">—</strong>
+ </div>
+ <div class="signal-box">
+  <span class="muted">Signal strength</span>
+  <strong id="strength">—</strong>
+ </div>
+ <div class="signal-box">
+  <span class="muted">Candle data</span>
+  <strong id="candleStatus">Waiting</strong>
+ </div>
 </div>
+
 <div class="panel warning" style="margin-bottom:0">
-<strong id="tradeStatus">Waiting for analysis</strong>
-<p class="muted note" id="analysisNote">The analyst needs enough recent BTC candle data before producing a signal.</p>
+ <strong id="tradeStatus">Waiting for analysis</strong>
+ <p class="muted note" id="analysisNote">Waiting for recent BTC candle data.</p>
 </div>
+
 <p class="muted note" id="analysisUpdated">Last analysis: waiting.</p>
 </div>
 
 <div class="panel">
 <div class="muted">Bitcoin market feed</div>
-<button id="refresh" style="margin-top:12px">Refresh Bitcoin markets</button>
+<button id="refresh" style="margin-top:12px">Refresh now</button>
 <p class="muted note" id="updated">Waiting for market data.</p>
-<div id="markets" class="muted">Loading BTC 15-minute markets…</div>
+<div class="muted" id="markets" style="margin-top:12px">Loading BTC 15-minute markets…</div>
 </div>
 
 <div class="panel">
 <h2>How to read VERDANT</h2>
-<p class="muted note">The model estimate is a heuristic derived from recent BTC price movement. It is not a validated probability of winning. Kalshi implied prices come from the market's bid and ask. A difference between the two is an observation, not proof of a profitable opportunity.</p>
-<p class="muted note">A neutral signal or conflicting timeframes means VERDANT will flag caution rather than manufacture a strong prediction.</p>
+<p class="muted note">Kalshi midpoint is market pricing derived from bid and ask. The experimental model uses recent price momentum and candle direction. A difference between them is not proof of an edge. No signal is a trade recommendation.</p>
+<p class="muted note">If candle data is missing, the analyst displays unavailable rather than inventing a result. Always verify contract wording and settlement rules on Kalshi.</p>
 </div>
 
 <footer class="muted note">
-VERDANT uses public read-only market information. BTC spot data comes from the backend; one-minute candle history is requested from Binance. Market prices can change quickly. Always verify contract rules and prices on Kalshi.
+VERDANT uses public read-only data. BTC spot and candle data are fetched through the backend. Kalshi market data is public. No API key, trading permission, or account access is used.
 <br><br>
-Automatic refresh: Kalshi every 5 seconds; BTC spot every 10 seconds; candle analysis every 15 seconds; countdown every second.
+Automatic refresh: Kalshi every 5 seconds · BTC spot every 10 seconds · momentum analysis every 15 seconds · countdown every second.
 </footer>
+
 </main>
 
 <script>
+"use strict";
+
 const $ = id => document.getElementById(id);
 
 let currentMarkets = [];
-let marketRequestRunning = false;
-let btcRequestRunning = false;
-let candleRequestRunning = false;
 let lastAnalysis = null;
+let marketBusy = false;
+let btcBusy = false;
+let candleBusy = false;
 
-function price(value) {
- if (value === null || value === undefined || value === "") return null;
- const n = Number(value);
- if (!Number.isFinite(n)) return null;
- return n > 1 ? n / 100 : n;
+function setText(id, value, cls) {
+  const element = $(id);
+  element.textContent = value;
+  if (cls) element.className = cls;
+}
+
+function toProbability(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return n > 1 ? n / 100 : n;
 }
 
 function money(value) {
- const n = price(value);
- return n === null ? "—" : "$" + n.toFixed(2);
+  const n = toProbability(value);
+  return n === null ? "—" : "$" + n.toFixed(2);
 }
 
-function probability(bid, ask, last) {
- const b = price(bid);
- const a = price(ask);
- if (b !== null && a !== null) return (b + a) / 2;
- if (last !== null && last !== undefined) return price(last);
- return null;
+function midpoint(bid, ask, last) {
+  const b = toProbability(bid);
+  const a = toProbability(ask);
+  if (b !== null && a !== null) return (b + a) / 2;
+  return last === null || last === undefined ? null : toProbability(last);
 }
 
 function percent(value) {
- return value === null ? "—" : (value * 100).toFixed(1) + "%";
-}
-
-function countdown(closeTime) {
- if (!closeTime) return "Unavailable";
- const end = new Date(closeTime).getTime();
- if (!Number.isFinite(end)) return "Unavailable";
- const remaining = end - Date.now();
- if (remaining <= 0) return "Closing / closed";
- const hours = Math.floor(remaining / 3600000);
- const minutes = Math.floor((remaining % 3600000) / 60000);
- const seconds = Math.floor((remaining % 60000) / 1000);
- return hours > 0 ? `${hours}h ${minutes}m ${seconds}s` : `${minutes}m ${seconds}s`;
+  return value === null ? "—" : (value * 100).toFixed(1) + "%";
 }
 
 function signedPercent(value) {
- if (value === null) return "—";
- return (value >= 0 ? "+" : "") + (value * 100).toFixed(3) + "%";
+  if (value === null) return "—";
+  return (value >= 0 ? "+" : "") + (value * 100).toFixed(3) + "%";
 }
 
-function setText(id, value, className) {
- $(id).textContent = value;
- if (className) $(id).className = className;
+function countdown(closeTime) {
+  if (!closeTime) return "Unavailable";
+  const end = new Date(closeTime).getTime();
+  if (!Number.isFinite(end)) return "Unavailable";
+
+  const remaining = end - Date.now();
+  if (remaining <= 0) return "Closing / closed";
+
+  const h = Math.floor(remaining / 3600000);
+  const m = Math.floor((remaining % 3600000) / 60000);
+  const s = Math.floor((remaining % 60000) / 1000);
+
+  return h > 0 ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`;
 }
 
-function renderMarkets(markets) {
- const host = $("markets");
- host.replaceChildren();
+function addMetric(grid, label, value) {
+  const item = document.createElement("div");
+  item.className = "metric";
 
- if (!markets.length) {
-  host.textContent = "No open BTC 15-minute contracts were returned. Try refreshing shortly.";
-  host.className = "muted";
-  return;
- }
+  const small = document.createElement("span");
+  small.className = "muted note";
+  small.textContent = label;
 
- host.className = "";
+  const strong = document.createElement("strong");
+  strong.textContent = String(value);
 
- markets.forEach(m => {
-  const yesProb = probability(m.yes_bid, m.yes_ask, m.last_price);
-  const noProb = probability(m.no_bid, m.no_ask, null);
+  item.append(small, strong);
+  grid.append(item);
+}
 
-  const card = document.createElement("section");
-  card.className = "market";
+function renderMarkets() {
+  const host = $("markets");
+  host.replaceChildren();
 
-  const title = document.createElement("h3");
-  title.textContent = m.title || m.subtitle || "Bitcoin market";
+  if (!currentMarkets.length) {
+    host.textContent = "No open BTC 15-minute contracts returned. VERDANT will check again automatically.";
+    host.className = "muted";
+    return;
+  }
 
-  const ticker = document.createElement("div");
-  ticker.className = "ticker";
-  ticker.textContent = m.ticker || "";
+  host.className = "";
 
-  const tag = document.createElement("span");
-  tag.className = "tag";
-  tag.textContent = m.status || "Open";
+  currentMarkets.forEach(m => {
+    const yes = midpoint(m.yes_bid, m.yes_ask, m.last_price);
+    const no = midpoint(m.no_bid, m.no_ask, null);
 
-  const grid = document.createElement("div");
-  grid.className = "grid";
+    const card = document.createElement("section");
+    card.className = "market";
 
-  const values = [
-   ["YES bid", money(m.yes_bid)],
-   ["YES ask", money(m.yes_ask)],
-   ["NO bid", money(m.no_bid)],
-   ["NO ask", money(m.no_ask)],
-   ["YES implied midpoint", percent(yesProb)],
-   ["NO implied midpoint", percent(noProb)],
-   ["Last traded price", money(m.last_price)],
-   ["Time remaining", countdown(m.close_time)]
-  ];
+    const title = document.createElement("h3");
+    title.textContent = m.title || m.subtitle || "Bitcoin market";
 
-  values.forEach(([label, value]) => {
-   const item = document.createElement("div");
-   item.className = "metric";
-   const small = document.createElement("span");
-   small.className = "muted note";
-   small.textContent = label;
-   const strong = document.createElement("strong");
-   strong.textContent = value;
-   item.append(small, strong);
-   grid.append(item);
+    const ticker = document.createElement("div");
+    ticker.className = "ticker";
+    ticker.textContent = m.ticker || "";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = m.status || "Open";
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+
+    [
+      ["YES bid", money(m.yes_bid)],
+      ["YES ask", money(m.yes_ask)],
+      ["NO bid", money(m.no_bid)],
+      ["NO ask", money(m.no_ask)],
+      ["YES implied midpoint", percent(yes)],
+      ["NO implied midpoint", percent(no)],
+      ["Last traded price", money(m.last_price)],
+      ["Time remaining", countdown(m.close_time)],
+      ["Volume", m.volume ?? "—"]
+    ].forEach(([label, value]) => addMetric(grid, label, value));
+
+    const comparison = document.createElement("p");
+    comparison.className = "muted note";
+
+    if (lastAnalysis && yes !== null) {
+      const difference = (lastAnalysis.up - yes) * 100;
+      comparison.textContent =
+        "Experimental model UP score: " + percent(lastAnalysis.up) +
+        " · Kalshi YES midpoint: " + percent(yes) +
+        " · Difference: " + (difference >= 0 ? "+" : "") +
+        difference.toFixed(1) + " percentage points.";
+    } else {
+      comparison.textContent = "Model vs Kalshi comparison unavailable.";
+    }
+
+    card.append(title, ticker, tag, grid, comparison);
+    host.append(card);
   });
-
-  const comparison = document.createElement("p");
-  comparison.className = "muted note";
-  const estimate = lastAnalysis ? lastAnalysis.up : null;
-  comparison.textContent = estimate === null || yesProb === null
-   ? "Model vs Kalshi comparison unavailable."
-   : "VERDANT model UP estimate: " + percent(estimate) +
-     " · Kalshi YES midpoint: " + percent(yesProb) +
-     " · Difference: " + (estimate - yesProb >= 0 ? "+" : "") +
-     ((estimate - yesProb) * 100).toFixed(1) + " percentage points.";
-
-  card.append(title, ticker, tag, grid, comparison);
-  host.append(card);
- });
-}
-
-async function loadBTC() {
- if (btcRequestRunning) return;
- btcRequestRunning = true;
- try {
-  const response = await fetch("/api/btc/price", {cache:"no-store"});
-  if (!response.ok) throw new Error("BTC feed unavailable");
-  const data = await response.json();
-  const value = Number(data.price);
-  if (!Number.isFinite(value)) throw new Error("Invalid BTC price");
-  setText("btc", "$" + value.toLocaleString("en-US", {
-   minimumFractionDigits:2, maximumFractionDigits:2
-  }), "big good");
- } catch (error) {
-  setText("btc", "Unavailable", "big bad");
- } finally {
-  btcRequestRunning = false;
- }
 }
 
 async function loadHealth() {
- try {
-  const response = await fetch("/api/health", {cache:"no-store"});
-  if (!response.ok) throw new Error("Backend unavailable");
-  setText("backend", "Online", "big good");
- } catch (error) {
-  setText("backend", "Offline", "big bad");
- }
+  try {
+    const response = await fetch("/api/health", {cache:"no-store"});
+    if (!response.ok) throw new Error("Backend health check failed");
+    setText("backend", "Online", "big good");
+  } catch (error) {
+    setText("backend", "Offline", "big bad");
+  }
+}
+
+async function loadBTC() {
+  if (btcBusy) return;
+  btcBusy = true;
+
+  try {
+    const response = await fetch("/api/btc/price", {cache:"no-store"});
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.error || "BTC price unavailable");
+    }
+
+    const value = Number(data.price);
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error("Invalid BTC price");
+    }
+
+    setText("btc", value.toLocaleString("en-US", {
+      style:"currency",
+      currency:"USD",
+      minimumFractionDigits:2,
+      maximumFractionDigits:2
+    }), "big good");
+
+  } catch (error) {
+    setText("btc", "Unavailable", "big bad");
+  } finally {
+    btcBusy = false;
+  }
 }
 
 async function refreshMarkets() {
- if (marketRequestRunning) return;
- marketRequestRunning = true;
- const button = $("refresh");
- button.disabled = true;
- button.textContent = "Updating…";
- setText("feed", "Connecting…", "big");
+  if (marketBusy) return;
+  marketBusy = true;
 
- try {
-  const response = await fetch("/api/kalshi/markets", {cache:"no-store"});
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.detail || data.error || "Market request failed");
+  const button = $("refresh");
+  button.disabled = true;
+  button.textContent = "Updating…";
+  setText("feed", "Connecting…", "big");
 
-  const markets = Array.isArray(data.markets) ? data.markets : [];
-  currentMarkets = markets.filter(m =>
-   typeof m.ticker === "string" && m.ticker.startsWith("KXBTC15M-")
-  );
+  try {
+    const response = await fetch("/api/kalshi/markets", {cache:"no-store"});
+    const data = await response.json();
 
-  setText("feed", "Connected", "big good");
-  setText("count", currentMarkets.length);
-  $("updated").textContent = "Last automatic update: " + new Date().toLocaleTimeString();
-  renderMarkets(currentMarkets);
- } catch (error) {
-  setText("feed", "Error", "big bad");
-  $("markets").textContent = "Could not load markets: " + error.message;
-  $("markets").className = "bad";
- } finally {
-  button.disabled = false;
-  button.textContent = "Refresh Bitcoin markets";
-  marketRequestRunning = false;
- }
+    if (!response.ok) {
+      throw new Error(data.detail || data.error || "Kalshi request failed");
+    }
+
+    const markets = Array.isArray(data.markets) ? data.markets : [];
+
+    currentMarkets = markets.filter(m =>
+      typeof m.ticker === "string" &&
+      m.ticker.startsWith("KXBTC15M-")
+    );
+
+    setText("feed", "Connected", "big good");
+    setText("count", currentMarkets.length);
+
+    $("updated").textContent =
+      "Last market refresh: " + new Date().toLocaleTimeString();
+
+    renderMarkets();
+
+  } catch (error) {
+    setText("feed", "Error", "big bad");
+    $("markets").textContent = "Kalshi update failed: " + error.message;
+    $("markets").className = "bad";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Refresh now";
+    marketBusy = false;
+  }
 }
 
-/* Experimental momentum model:
-   Uses completed one-minute Binance candles.
-   This is a heuristic score, NOT a statistically validated forecast.
+/*
+  Experimental momentum heuristic.
+
+  Requires /api/btc/klines to return:
+  { "candles": [[openTime, open, high, low, close, ...], ...] }
+
+  This is NOT a calibrated probability model.
 */
+
 async function analyzeBTC() {
- if (candleRequestRunning) return;
- candleRequestRunning = true;
- setText("candleStatus", "Loading…");
+  if (candleBusy) return;
+  candleBusy = true;
+  setText("candleStatus", "Loading…");
 
- try {
-  const response = await fetch(
-   "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=20",
-   {cache:"no-store"}
-  );
-  if (!response.ok) throw new Error("Candle feed unavailable");
+  try {
+    const response = await fetch("/api/btc/klines", {
+      cache: "no-store"
+    });
 
-  const rows = await response.json();
-  if (!Array.isArray(rows) || rows.length < 16) {
-   throw new Error("Not enough candle history");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.error || "Candle feed unavailable");
+    }
+
+    const rows = data.candles;
+
+    if (!Array.isArray(rows) || rows.length < 16) {
+      throw new Error("Not enough candle history returned");
+    }
+
+    // Binance returns candle arrays.
+    const parsed = rows.map(row => ({
+      open: Number(Array.isArray(row) ? row[1] : row.open),
+      close: Number(Array.isArray(row) ? row[4] : row.close),
+      closeTime: Array.isArray(row) ? Number(row[6]) : null
+    })).filter(c =>
+      Number.isFinite(c.open) &&
+      Number.isFinite(c.close) &&
+      c.open > 0 &&
+      c.close > 0
+    );
+
+    if (parsed.length < 16) {
+      throw new Error("Insufficient valid candles");
+    }
+
+    // Exclude the current still-forming candle when identifiable.
+    const completed = parsed.filter(c =>
+      c.closeTime === null || c.closeTime < Date.now()
+    );
+
+    const candles = completed.length >= 16
+      ? completed
+      : parsed.slice(0, -1);
+
+    if (candles.length < 15) {
+      throw new Error("Not enough completed candles");
+    }
+
+    const closes = candles.map(c => c.close);
+    const last = closes[closes.length - 1];
+    const fiveAgo = closes[closes.length - 6];
+    const fifteenAgo = closes[closes.length - 15];
+
+    const move5 = (last - fiveAgo) / fiveAgo;
+    const move15 = (last - fifteenAgo) / fifteenAgo;
+
+    const recent = candles.slice(-5);
+    const upCandles = recent.filter(c => c.close > c.open).length;
+    const downCandles = recent.filter(c => c.close < c.open).length;
+
+    const candleBias = (upCandles - downCandles) / 5;
+
+    const score5 = Math.max(-1, Math.min(1, move5 / 0.0015));
+    const score15 = Math.max(-1, Math.min(1, move15 / 0.0030));
+
+    const score =
+      0.50 * score5 +
+      0.30 * score15 +
+      0.20 * candleBias;
+
+    // Heuristic display score, not empirically calibrated odds.
+    const up = Math.max(0.25, Math.min(0.75, 0.50 + score * 0.25));
+    const down = 1 - up;
+    const strength = Math.abs(score);
+
+    let direction = "NEUTRAL";
+    let directionClass = "signal";
+    let status = "NO TRADE SIGNAL";
+    let note = "Momentum is weak or mixed. Wait for clearer conditions.";
+
+    if (score >= 0.25) {
+      direction = "BULLISH ↑";
+      directionClass = "signal good";
+      status = "UPWARD MOMENTUM";
+      note = "Recent BTC momentum is positive. This does not establish that the next contract will settle YES.";
+    } else if (score <= -0.25) {
+      direction = "BEARISH ↓";
+      directionClass = "signal bad";
+      status = "DOWNWARD MOMENTUM";
+      note = "Recent BTC momentum is negative. This does not establish that the next contract will settle NO.";
+    }
+
+    const strengthLabel =
+      strength >= 0.60 ? "Strong" :
+      strength >= 0.35 ? "Moderate" :
+      strength >= 0.25 ? "Developing" : "Weak";
+
+    lastAnalysis = {up, down, score, move5, move15};
+
+    setText("direction", direction, directionClass);
+    setText("modelUp", percent(up));
+    setText("modelDown", percent(down));
+    setText("momentum5", signedPercent(move5), move5 >= 0 ? "good" : "bad");
+    setText("momentum15", signedPercent(move15), move15 >= 0 ? "good" : "bad");
+    setText("strength", strengthLabel);
+    setText("candleStatus", "Live", "good");
+    setText("tradeStatus", status);
+
+    $("analysisNote").textContent = note;
+    $("analysisUpdated").textContent =
+      "Last analysis: " + new Date().toLocaleTimeString() +
+      " · " + candles.length + " completed candles.";
+
+    renderMarkets();
+
+  } catch (error) {
+    lastAnalysis = null;
+
+    setText("direction", "ANALYSIS UNAVAILABLE", "signal bad");
+    setText("modelUp", "—");
+    setText("modelDown", "—");
+    setText("momentum5", "—");
+    setText("momentum15", "—");
+    setText("strength", "—");
+    setText("candleStatus", "Unavailable", "bad");
+    setText("tradeStatus", "NO TRADE — DATA MISSING");
+
+    $("analysisNote").textContent =
+      "Could not retrieve BTC candle history: " + error.message;
+
+    $("analysisUpdated").textContent =
+      "Last analysis attempt: " + new Date().toLocaleTimeString();
+
+    renderMarkets();
+
+  } finally {
+    candleBusy = false;
   }
-
-  // Ignore the currently forming candle.
-  const candles = rows.slice(0, -1).map(row => ({
-   open:Number(row[1]),
-   close:Number(row[4])
-  })).filter(c => Number.isFinite(c.open) && Number.isFinite(c.close));
-
-  if (candles.length < 15) throw new Error("Insufficient valid candles");
-
-  const closes = candles.map(c => c.close);
-  const last = closes[closes.length - 1];
-  const fiveAgo = closes[closes.length - 6];
-  const fifteenAgo = closes[closes.length - 15];
-
-  const move5 = (last - fiveAgo) / fiveAgo;
-  const move15 = (last - fifteenAgo) / fifteenAgo;
-
-  const recent = candles.slice(-5);
-  const upCandles = recent.filter(c => c.close > c.open).length;
-  const downCandles = recent.filter(c => c.close < c.open).length;
-  const candleBias = (upCandles - downCandles) / 5;
-
-  // Normalize returns into a bounded directional score.
-  const score5 = Math.max(-1, Math.min(1, move5 / 0.0015));
-  const score15 = Math.max(-1, Math.min(1, move15 / 0.0030));
-  const score = 0.50 * score5 + 0.30 * score15 + 0.20 * candleBias;
-
-  // Deliberately conservative heuristic mapping, not calibrated odds.
-  const up = Math.max(0.25, Math.min(0.75, 0.50 + score * 0.25));
-  const down = 1 - up;
-  const strength = Math.abs(score);
-
-  let direction = "NEUTRAL";
-  let directionClass = "signal";
-  let status = "NO TRADE SIGNAL";
-  let note = "Momentum is weak or mixed. Wait for clearer conditions.";
-
-  if (score >= 0.25) {
-   direction = "BULLISH ↑";
-   directionClass = "signal good";
-   status = "UPWARD MOMENTUM";
-   note = "Recent BTC momentum is positive. This is not confirmation that the next contract will settle YES.";
-  } else if (score <= -0.25) {
-   direction = "BEARISH ↓";
-   directionClass = "signal bad";
-   status = "DOWNWARD MOMENTUM";
-   note = "Recent BTC momentum is negative. This is not confirmation that the next contract will settle NO.";
-  }
-
-  const strengthLabel = strength >= 0.60 ? "Strong" :
-   strength >= 0.35 ? "Moderate" :
-   strength >= 0.25 ? "Developing" : "Weak";
-
-  lastAnalysis = {
-   up, down, score, move5, move15,
-   strength:strengthLabel,
-   updated:Date.now()
-  };
-
-  setText("direction", direction, directionClass);
-  setText("modelUp", percent(up));
-  setText("modelDown", percent(down));
-  setText("momentum5", signedPercent(move5), move5 >= 0 ? "good" : "bad");
-  setText("momentum15", signedPercent(move15), move15 >= 0 ? "good" : "bad");
-  setText("strength", strengthLabel);
-  setText("candleStatus", "Live", "good");
-  setText("tradeStatus", status);
-  $("analysisNote").textContent = note;
-  $("analysisUpdated").textContent =
-   "Last analysis: " + new Date().toLocaleTimeString() +
-   " · " + candles.length + " completed one-minute candles.";
-
-  if (currentMarkets.length) renderMarkets(currentMarkets);
-
- } catch (error) {
-  lastAnalysis = null;
-  setText("direction", "ANALYSIS UNAVAILABLE", "signal bad");
-  setText("modelUp", "—");
-  setText("modelDown", "—");
-  setText("momentum5", "—");
-  setText("momentum15", "—");
-  setText("strength", "—");
-  setText("candleStatus", "Unavailable", "bad");
-  setText("tradeStatus", "NO TRADE — DATA MISSING");
-  $("analysisNote").textContent =
-   "Could not retrieve BTC candle history: " + error.message +
-   ". The Kalshi feed may still work, but no independent estimate is available.";
-  $("analysisUpdated").textContent = "Last analysis attempt: " + new Date().toLocaleTimeString();
-  if (currentMarkets.length) renderMarkets(currentMarkets);
- } finally {
-  candleRequestRunning = false;
- }
 }
 
 $("refresh").addEventListener("click", () => {
- refreshMarkets();
- loadBTC();
- analyzeBTC();
+  refreshMarkets();
+  loadBTC();
+  analyzeBTC();
 });
 
 loadHealth();
@@ -401,13 +509,13 @@ loadBTC();
 refreshMarkets();
 analyzeBTC();
 
-setInterval(loadBTC, 10000);
 setInterval(loadHealth, 30000);
+setInterval(loadBTC, 10000);
 setInterval(refreshMarkets, 5000);
 setInterval(analyzeBTC, 15000);
 
 setInterval(() => {
- if (currentMarkets.length) renderMarkets(currentMarkets);
+  if (currentMarkets.length) renderMarkets();
 }, 1000);
 </script>
 </body>
