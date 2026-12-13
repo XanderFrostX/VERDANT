@@ -197,7 +197,27 @@ async function refreshMarkets(){
 }
 $("refresh").addEventListener("click",refreshMarkets);
 loadHealth();
-loadBTC();
+loadBTC(
+async function loadBTC() {
+  try {
+    const response = await fetch("/api/btc/price");
+    if (!response.ok) throw new Error("BTC feed unavailable");
+
+    const data = await response.json();
+
+    $("btc").textContent =
+      "$" + Number(data.price).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+    $("btc").className = "big good";
+  } catch (error) {
+    $("btc").textContent = "Unavailable";
+    $("btc").className = "big bad";
+  }
+}
+);
 refreshMarkets();
 setInterval(refreshMarkets,5000);
 setInterval(loadBTC,5000);
