@@ -1,228 +1,275 @@
+
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08110f">
 <title>VERDANT Market Desk</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:#08110f;color:#edf7f0;font:15px system-ui;padding:22px}
+body{margin:0;background:#08110f;color:#edf7f0;font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:22px}
 main{max-width:950px;margin:auto}
 .brand{color:#77d6a1;font-weight:800;letter-spacing:.18em;font-size:27px}
 .muted{color:#9bb0a5}
 .panel{background:#102019;border:1px solid #244333;border-radius:15px;padding:18px;margin:15px 0}
-.stats,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
-.big{font-size:24px;font-weight:750;margin-top:7px}
-button{background:#77d6a1;color:#062015;border:0;border-radius:9px;padding:13px 17px;font-weight:800}
-button:disabled{opacity:.5}
-.metric{background:#0b1712;border:1px solid #244333;border-radius:11px;padding:13px}
-.metric strong{display:block;font-size:21px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.big{font-size:24px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}
+button{background:#77d6a1;color:#062015;border:0;border-radius:9px;padding:13px 17px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.metric{background:#0b1712;border:1px solid #244333;border-radius:11px;padding:13px;min-width:0}
+.metric strong{display:block;font-size:21px;margin-top:6px;overflow-wrap:anywhere}
 .market{border-top:1px solid #244333;padding:17px 0}
-.ticker{color:#77d6a1;font:12px monospace;overflow-wrap:anywhere;margin-top:5px}
+.ticker{color:#77d6a1;font:12px ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere;margin:5px 0}
 .tag{display:inline-block;border:1px solid #315541;border-radius:20px;padding:4px 9px;font-size:12px;color:#9bb0a5}
 .good{color:#77d6a1}
-.bad,.error{color:#ffb5a5}
+.bad{color:#ffb5a5}
 .note{font-size:13px;line-height:1.6}
+footer{padding:12px 0 30px}
 @media(max-width:500px){body{padding:15px}.panel{padding:14px}h1{font-size:26px}}
 </style>
 </head>
 <body>
 <main>
-<div class="brand">VERDANT</div>
-<p class="muted">Market intelligence · Kalshi read-only connection</p>
-<h1>Bitcoin 15-minute market desk</h1>
-<p class="muted">Automatic market discovery, live price updates and probability analysis. Read-only: no trading or access to funds.</p>
+  <div class="brand">VERDANT</div>
+  <p class="muted">Market intelligence · Kalshi read-only connection</p>
+  <h1>Bitcoin 15-minute market desk</h1>
+  <p class="muted">Automatic market discovery, live price updates and probability analysis. Read-only: no trading or access to funds.</p>
 
-<div class="stats">
-<div class="panel"><div class="muted">Backend</div><div class="big" id="backend">Checking…</div></div>
-<div class="panel"><div class="muted">Kalshi feed</div><div class="big" id="feed">Connecting…</div></div>
-<div class="panel"><div class="muted">BTC spot price</div><div class="big" id="btc">Loading…</div></div>
-<div class="panel"><div class="muted">Markets found</div><div class="big" id="count">—</div></div>
-</div>
+  <div class="stats">
+    <div class="panel"><div class="muted">Backend</div><div class="big" id="backend">Checking…</div></div>
+    <div class="panel"><div class="muted">Kalshi feed</div><div class="big" id="feed">Not checked</div></div>
+    <div class="panel"><div class="muted">BTC spot price</div><div class="big" id="btc">Loading…</div></div>
+    <div class="panel"><div class="muted">Markets found</div><div class="big" id="count">—</div></div>
+  </div>
 
-<div class="panel">
-<div class="muted">Bitcoin market feed</div>
-<button id="refresh" style="margin-top:12px">Refresh Bitcoin markets</button>
-<p class="muted note" id="updated">Starting automatic updates…</p>
-<div id="markets" class="muted">Waiting for Kalshi market data.</div>
-</div>
+  <div class="panel">
+    <div class="muted">Bitcoin market feed</div>
+    <button id="refresh" style="margin-top:12px">Refresh Bitcoin markets</button>
+    <p class="muted note" id="updated">Waiting for market data.</p>
+    <div id="markets" class="muted">Loading BTC 15-minute markets…</div>
+  </div>
 
-<div class="panel">
-<h2>How to read the probabilities</h2>
-<p class="muted note">YES and NO midpoint probabilities are calculated from bid and ask prices when both are available. These are market-implied prices, not independent predictions or guaranteed chances of winning.</p>
-</div>
+  <div class="panel">
+    <h2>How to read the probabilities</h2>
+    <p class="muted note">YES and NO midpoint probabilities are calculated from Kalshi bid and ask prices when both are available. They represent market-implied prices, not independent predictions or guaranteed chances of winning. VERDANT does not yet generate an independently validated forecast.</p>
+  </div>
 
-<footer class="muted note">
-VERDANT uses public read-only market information. Market prices can change quickly. Always verify contract rules and prices on Kalshi.
-</footer>
+  <footer class="muted note">
+    VERDANT uses public read-only market information. BTC spot data is supplied by Binance. Market prices can change quickly. Always verify prices and contract rules on Kalshi.
+    <br><br>
+    Automatic refresh: market data every 5 seconds; BTC spot price every 10 seconds; countdown every second.
+  </footer>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-let currentMarkets = [];
-let marketBusy = false;
-let btcBusy = false;
 
-function price(v){
- if(v===null||v===undefined||v==="")return null;
- const n=Number(v);
- if(!Number.isFinite(n))return null;
- return n>1?n/100:n;
+let currentMarkets = [];
+let marketRequestRunning = false;
+let btcRequestRunning = false;
+
+function price(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return n > 1 ? n / 100 : n;
 }
-function money(v){
- const n=price(v);
- return n===null?"—":"$"+n.toFixed(2);
+
+function money(value) {
+  const n = price(value);
+  return n === null ? "—" : "$" + n.toFixed(2);
 }
-function probability(b,a,last){
- const bid=price(b),ask=price(a);
- if(bid!==null&&ask!==null)return(bid+ask)/2;
- return last===null||last===undefined?null:price(last);
+
+function probability(bid, ask, last) {
+  const b = price(bid);
+  const a = price(ask);
+  if (b !== null && a !== null) return (b + a) / 2;
+  if (last !== null && last !== undefined) return price(last);
+  return null;
 }
-function percent(v){
- return v===null?"—":(v*100).toFixed(1)+"%";
+
+function percent(value) {
+  return value === null ? "—" : (value * 100).toFixed(1) + "%";
 }
-function countdown(t){
- if(!t)return"Unavailable";
- const end=new Date(t).getTime();
- if(!Number.isFinite(end))return"Unavailable";
- const left=end-Date.now();
- if(left<=0)return"Closing / closed";
- const min=Math.floor(left/60000);
- const sec=Math.floor((left%60000)/1000);
- return min+"m "+sec+"s";
+
+function countdown(closeTime) {
+  if (!closeTime) return "Unavailable";
+  const end = new Date(closeTime).getTime();
+  if (!Number.isFinite(end)) return "Unavailable";
+
+  const remaining = end - Date.now();
+  if (remaining <= 0) return "Closing / closed";
+
+  const hours = Math.floor(remaining / 3600000);
+  const minutes = Math.floor((remaining % 3600000) / 60000);
+  const seconds = Math.floor((remaining % 60000) / 1000);
+
+  return hours > 0
+    ? `${hours}h ${minutes}m ${seconds}s`
+    : `${minutes}m ${seconds}s`;
 }
-function renderMarkets(){
- const host=$("markets");
- host.innerHTML="";
- if(!currentMarkets.length){
-  host.textContent="No open BTC 15-minute contracts found. Checking again automatically.";
-  return;
- }
- currentMarkets.forEach(m=>{
-  const card=document.createElement("section");
-  card.className="market";
-  const title=document.createElement("h3");
-  title.textContent=m.title||m.subtitle||"Bitcoin market";
-  const ticker=document.createElement("div");
-  ticker.className="ticker";
-  ticker.textContent=m.ticker||"";
-  const tag=document.createElement("span");
-  tag.className="tag";
-  tag.textContent=m.status||"Open";
-  const grid=document.createElement("div");
-  grid.className="grid";
-  const values=[
-   ["YES bid",money(m.yes_bid)],
-   ["YES ask",money(m.yes_ask)],
-   ["NO bid",money(m.no_bid)],
-   ["NO ask",money(m.no_ask)],
-   ["YES implied midpoint",percent(probability(m.yes_bid,m.yes_ask,m.last_price))],
-   ["NO implied midpoint",percent(probability(m.no_bid,m.no_ask,null))],
-   ["Last traded price",money(m.last_price)],
-   ["Time remaining",countdown(m.close_time)]
-  ];
-  values.forEach(([label,value])=>{
-   const item=document.createElement("div");
-   item.className="metric";
-   const small=document.createElement("span");
-   small.className="muted note";
-   small.textContent=label;
-   const strong=document.createElement("strong");
-   strong.textContent=value;
-   item.append(small,strong);
-   grid.append(item);
+
+function renderMarkets(markets) {
+  const host = $("markets");
+  host.replaceChildren();
+
+  if (!markets.length) {
+    host.textContent = "No open BTC 15-minute contracts were returned. Try refreshing shortly.";
+    host.className = "muted";
+    return;
+  }
+
+  host.className = "";
+
+  markets.forEach(m => {
+    const yesProb = probability(m.yes_bid, m.yes_ask, m.last_price);
+    const noProb = probability(m.no_bid, m.no_ask, null);
+
+    const card = document.createElement("section");
+    card.className = "market";
+
+    const title = document.createElement("h3");
+    title.textContent = m.title || m.subtitle || "Bitcoin market";
+
+    const ticker = document.createElement("div");
+    ticker.className = "ticker";
+    ticker.textContent = m.ticker || "";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = m.status || "Open";
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+
+    const values = [
+      ["YES bid", money(m.yes_bid)],
+      ["YES ask", money(m.yes_ask)],
+      ["NO bid", money(m.no_bid)],
+      ["NO ask", money(m.no_ask)],
+      ["YES implied midpoint", percent(yesProb)],
+      ["NO implied midpoint", percent(noProb)],
+      ["Last traded price", money(m.last_price)],
+      ["Time remaining", countdown(m.close_time)]
+    ];
+
+    values.forEach(([label, value]) => {
+      const item = document.createElement("div");
+      item.className = "metric";
+
+      const small = document.createElement("span");
+      small.className = "muted note";
+      small.textContent = label;
+
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+
+      item.append(small, strong);
+      grid.append(item);
+    });
+
+    card.append(title, ticker, tag, grid);
+    host.append(card);
   });
-  card.append(title,ticker,tag,grid);
-  host.append(card);
- });
 }
-async function loadHealth(){
- try{
-  const r=await fetch("/api/health",{cache:"no-store"});
-  if(!r.ok)throw Error("Backend unavailable");
-  $("backend").textContent="Online";
-  $("backend").className="big good";
- }catch(e){
-  $("backend").textContent="Offline";
-  $("backend").className="big bad";
- }
-}
-async function loadBTC(){
- if(btcBusy)return;
- btcBusy=true;
- try{
-  const r=await fetch("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT",{cache:"no-store"});
-  if(!r.ok)throw Error("BTC feed unavailable");
-  const d=await r.json();
-  $("btc").textContent="$"+Number(d.price).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-  $("btc").className="big good";
- }catch(e){
-  $("btc").textContent="Unavailable";
-  $("btc").className="big bad";
- }finally{btcBusy=false;}
-}
-async function refreshMarkets(){
- if(marketBusy)return;
- marketBusy=true;
- $("refresh").disabled=true;
- try{
-  const r=await fetch("/api/kalshi/markets",{cache:"no-store"});
-  const d=await r.json();
-  if(!r.ok)throw Error(d.detail||d.error||"Kalshi request failed");
-  const all=Array.isArray(d.markets)?d.markets:[];
-  currentMarkets=all.filter(m=>
-   typeof m.ticker==="string"&&
-   m.ticker.startsWith("KXBTC15M-")&&
-   String(m.status).toLowerCase()==="active"
-  );
-  currentMarkets.sort((a,b)=>
-   new Date(a.close_time||0)-new Date(b.close_time||0)
-  );
-  $("feed").textContent="Connected";
-  $("feed").className="big good";
-  $("count").textContent=currentMarkets.length;
-  $("updated").textContent="Last automatic update: "+new Date().toLocaleTimeString();
-  $("markets").className="muted";
-  renderMarkets();
- }catch(e){
-  $("feed").textContent="Error";
-  $("feed").className="big bad";
-  $("markets").textContent="Market update failed: "+e.message+". Retrying automatically.";
-  $("markets").className="error";
- }finally{
-  marketBusy=false;
-  $("refresh").disabled=false;
- }
-}
-$("refresh").addEventListener("click",refreshMarkets);
-loadHealth();
-loadBTC(
+
 async function loadBTC() {
+  if (btcRequestRunning) return;
+  btcRequestRunning = true;
+
   try {
-    const response = await fetch("/api/btc/price");
+    const response = await fetch("/api/btc/price", { cache: "no-store" });
     if (!response.ok) throw new Error("BTC feed unavailable");
 
     const data = await response.json();
+    const value = Number(data.price);
+    if (!Number.isFinite(value)) throw new Error("Invalid BTC price");
 
-    $("btc").textContent =
-      "$" + Number(data.price).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-
+    $("btc").textContent = "$" + value.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
     $("btc").className = "big good";
   } catch (error) {
     $("btc").textContent = "Unavailable";
     $("btc").className = "big bad";
+  } finally {
+    btcRequestRunning = false;
   }
 }
-);
+
+async function loadHealth() {
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" });
+    if (!response.ok) throw new Error("Backend unavailable");
+    $("backend").textContent = "Online";
+    $("backend").className = "big good";
+  } catch (error) {
+    $("backend").textContent = "Offline";
+    $("backend").className = "big bad";
+  }
+}
+
+async function refreshMarkets() {
+  if (marketRequestRunning) return;
+  marketRequestRunning = true;
+
+  const button = $("refresh");
+  button.disabled = true;
+  button.textContent = "Updating…";
+  $("feed").textContent = "Connecting…";
+
+  try {
+    const response = await fetch("/api/kalshi/markets", { cache: "no-store" });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.error || "Market request failed");
+    }
+
+    const markets = Array.isArray(data.markets) ? data.markets : [];
+    currentMarkets = markets.filter(m =>
+      typeof m.ticker === "string" &&
+      m.ticker.startsWith("KXBTC15M-")
+    );
+
+    $("feed").textContent = "Connected";
+    $("feed").className = "big good";
+    $("count").textContent = currentMarkets.length;
+    $("updated").textContent =
+      "Last automatic update: " + new Date().toLocaleTimeString();
+
+    renderMarkets(currentMarkets);
+  } catch (error) {
+    $("feed").textContent = "Error";
+    $("feed").className = "big bad";
+    $("markets").textContent = "Could not load markets: " + error.message;
+    $("markets").className = "bad";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Refresh Bitcoin markets";
+    marketRequestRunning = false;
+  }
+}
+
+$("refresh").addEventListener("click", () => {
+  refreshMarkets();
+  loadBTC();
+});
+
+loadHealth();
+loadBTC();
 refreshMarkets();
-setInterval(refreshMarkets,5000);
-setInterval(loadBTC,5000);
-setInterval(loadHealth,30000);
-setInterval(renderMarkets,1000);
+
+setInterval(loadBTC, 10000);
+setInterval(loadHealth, 30000);
+setInterval(refreshMarkets, 5000);
+setInterval(() => {
+  if (currentMarkets.length) renderMarkets(currentMarkets);
+}, 1000);
 </script>
 </body>
 </html>
