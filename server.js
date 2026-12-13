@@ -125,6 +125,31 @@ app.get("/api/kalshi/market/:ticker", async (req, res) => {
   }
 });
 
+app.get("/api/btc/price", async (req, res) => {
+  try {
+    const response = await fetch(
+      "https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT"
+    );
+
+    if (!response.ok) {
+      throw new Error("Binance HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    res.json({
+      symbol: "BTCUSDT",
+      price: Number(data.price),
+      updated_at: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(502).json({
+      error: "Could not retrieve BTC price",
+      detail: error.message
+    });
+  }
+});
+
 app.get("*", (_req, res) => {
   res.sendFile(
     path.join(__dirname, "public", "index.html")
