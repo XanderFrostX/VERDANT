@@ -110,6 +110,24 @@ input{font-size:16px!important}
  .pill{padding:5px 7px;font-size:10px}
 }
 
+
+/* Direction tiles: high-contrast market colors */
+.direction-card{border-radius:13px;padding:13px;min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.direction-card small{font-size:11px;font-weight:800;letter-spacing:.12em}
+.direction-card strong{font-size:clamp(24px,4vw,31px);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.up-card{background:linear-gradient(145deg,#0D352D,#102B2B);border:1px solid #1F9B72}
+.up-card small,.up-card strong{color:#20C982}
+.down-card{background:linear-gradient(145deg,#3A1C2A,#2A1B2D);border:1px solid #C34E69}
+.down-card small,.down-card strong{color:#FF5D70}
+.direction-card .bar{height:5px;background:#17283A}
+.up-card .bar i{background:#20C982}
+.down-card .bar i{background:#FF5D70}
+#edgeModel,#edgeMarket,#edgeGap,#edgeSpread{font-variant-numeric:tabular-nums}
+@media(max-width:680px){
+ .direction-card{min-height:96px;padding:12px}
+ .direction-card strong{font-size:28px}
+}
+
 </style>
 </head>
 <body><main>
@@ -127,6 +145,13 @@ input{font-size:16px!important}
  <div class="legend"><span><i class="dot" style="background:#43cf83"></i>Bullish</span><span><i class="dot" style="background:#f06459"></i>Bearish</span><span><i class="dot" style="background:#B59CFF"></i>EMA 9</span><span><i class="dot" style="background:#6E8BFF"></i>EMA 21</span><span>Volume bars below chart</span></div>
  <div class="chart-wrap"><canvas id="chart"></canvas><div class="tooltip" id="tooltip"></div></div>
  <p class="muted note" id="chartInfo">Loading historical candlesÃ¢ÂÂ¦</p>
+</section>
+<section class="panel"><div class="eyebrow">Independent signal engine</div><h2>VERDANT analyst</h2><span class="pill" id="signalBadge">Calculating</span><div class="signal" id="direction">Ã¢ÂÂ</div><div class="signalgrid">
+ <div class="metric"><small>UP score</small><strong id="up">Ã¢ÂÂ</strong><div class="bar"><i id="upbar" style="width:50%"></i></div></div>
+ <div class="metric"><small>DOWN score</small><strong id="down">Ã¢ÂÂ</strong><div class="bar"><i id="downbar" style="width:50%"></i></div></div>
+ <div class="metric"><small>5m momentum</small><strong id="m5">Ã¢ÂÂ</strong></div><div class="metric"><small>15m momentum</small><strong id="m15">Ã¢ÂÂ</strong></div>
+ <div class="metric"><small>Strength</small><strong id="strength">Ã¢ÂÂ</strong></div><div class="metric"><small>Data status</small><strong id="dataStatus">Waiting</strong></div>
+ </div><div class="callout"><strong id="signalStatus">Waiting for analysis</strong><p class="muted note" id="signalNote">The analyst is loading candle history.</p></div><p class="muted note" id="analyzedAt">Ã¢ÂÂ</p>
 </section>
 <section class="panel">
  <div class="eyebrow">Technical indicators</div><h2>Momentum & volatility</h2>
@@ -159,13 +184,7 @@ input{font-size:16px!important}
  <div class="grid"><div class="metric"><small>Saved signals</small><strong id="historyCount">0</strong></div><div class="metric"><small>Latest signal</small><strong id="historyLatest">Ã¢ÂÂ</strong></div></div><div id="history" class="muted note" style="margin-top:8px">No saved signals yet.</div>
 </section>
 </div><aside class="sidecol">
-<section class="panel"><div class="eyebrow">Independent signal engine</div><h2>VERDANT analyst</h2><span class="pill" id="signalBadge">Calculating</span><div class="signal" id="direction">Ã¢ÂÂ</div><div class="signalgrid">
- <div class="metric"><small>UP score</small><strong id="up">Ã¢ÂÂ</strong><div class="bar"><i id="upbar" style="width:50%"></i></div></div>
- <div class="metric"><small>DOWN score</small><strong id="down">Ã¢ÂÂ</strong><div class="bar"><i id="downbar" style="width:50%"></i></div></div>
- <div class="metric"><small>5m momentum</small><strong id="m5">Ã¢ÂÂ</strong></div><div class="metric"><small>15m momentum</small><strong id="m15">Ã¢ÂÂ</strong></div>
- <div class="metric"><small>Strength</small><strong id="strength">Ã¢ÂÂ</strong></div><div class="metric"><small>Data status</small><strong id="dataStatus">Waiting</strong></div>
- </div><div class="callout"><strong id="signalStatus">Waiting for analysis</strong><p class="muted note" id="signalNote">The analyst is loading candle history.</p></div><p class="muted note" id="analyzedAt">Ã¢ÂÂ</p>
-</section>
+
 
 <section class="panel" id="edgePanel">
  <div class="eyebrow">Model vs market comparison</div><h2>Live divergence detector</h2>
@@ -190,9 +209,28 @@ input{font-size:16px!important}
 </main>
 <script>
 "use strict";
-const $=id=>document.getElementById(id),fmt=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=id=>document.getElementById(id),fmt=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:4,maximumFractionDigits:4});
 let markets=[],candles=[],view=[],tf=1,chartMode="candles",kalshiHistory=[],kalshiAnim={from:null,to:null,start:0},kalshiRaf=0,lastPrice=null,previousPrice=null,busy={btc:false,klines:false,markets:false},hit=[],analysis=null,lastAlertMove=0,lastAlertLevel=false,kalshiStream=null;
 const HISTORY="verdant_terminal_history_v1";
+
+const animatedNumbers=new Map();
+function animateNumber(el,key,target,formatter,duration=900){
+ if(!el||!Number.isFinite(target)){if(el)el.textContent="â";return}
+ let state=animatedNumbers.get(key);
+ if(state&&state.raf)cancelAnimationFrame(state.raf);
+ if(!state){state={current:target,raf:0};animatedNumbers.set(key,state);el.textContent=formatter(target);return}
+ const from=state.current,start=performance.now();
+ const tick=now=>{
+  const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);
+  state.current=from+(target-from)*ease;
+  el.textContent=formatter(state.current);
+  if(t<1)state.raf=requestAnimationFrame(tick);
+  else{state.current=target;state.raf=0;el.textContent=formatter(target)}
+ };
+ state.raf=requestAnimationFrame(tick);
+}
+function quoteDollars(v){return "$"+Number(v).toFixed(4)}
+
 function txt(id,v,cls){const e=$(id);e.textContent=v;if(cls)e.className=cls}
 function pct(x){return(x*100).toFixed(1)+"%"}function prob(v){if(v==null||v==="")return null;let n=Number(v);return Number.isFinite(n)?(n>1?n/100:n):null}
 function countdown(t){let s=Math.max(0,Math.ceil((t-Date.now())/1000));return Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s"}
@@ -260,9 +298,46 @@ function calcBands(v,p=20){return v.map((_,i)=>{if(i<p-1)return null;let a=v.sli
 function drawSmall(id,series,options={}){let cv=$(id),r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(280,r.width),h=125;cv.width=w*d;cv.height=h*d;let x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);let valid=series.filter(v=>v!==null&&Number.isFinite(v));if(valid.length<2)return;let min=options.min??Math.min(...valid),max=options.max??Math.max(...valid);if(max===min){max++;min--}let px=10,py=10,X=i=>px+(w-2*px)*i/(series.length-1),Y=v=>h-py-(v-min)/(max-min)*(h-2*py);x.strokeStyle="#293750";(options.guides||[]).forEach(v=>{x.beginPath();x.moveTo(px,Y(v));x.lineTo(w-px,Y(v));x.stroke()});if(options.hist){let zero=Y(0);series.forEach((v,i)=>{if(v===null)return;x.fillStyle=v>=0?"#43cf83":"#f06459";let yy=Y(v);x.fillRect(X(i)-2,Math.min(yy,zero),4,Math.max(1,Math.abs(zero-yy)))})}const drawLine=(arr,color)=>{x.beginPath();x.strokeStyle=color;x.lineWidth=1.6;let started=false;arr.forEach((v,i)=>{if(v===null||!Number.isFinite(v))return;if(!started){x.moveTo(X(i),Y(v));started=true}else x.lineTo(X(i),Y(v))});x.stroke()};if(options.lines)options.lines.forEach(q=>drawLine(q.values,q.color));else drawLine(series,options.color||"#6E8BFF")}
 function technicals(){let done=candles.filter(c=>c.closeTime<Date.now()),v=done.map(c=>c.close);if(v.length<30)return;let r=calcRSI(v),m=calcMACD(v),b=calcBands(v),rv=r.at(-1),mv=m.line.at(-1),sv=m.sig.at(-1),bb=b.at(-1);txt("rsiValue",rv.toFixed(1),rv>=70?"bad":rv<=30?"good":"");txt("rsiState",rv>=70?"Potentially overbought":rv<=30?"Potentially oversold":"Middle range");txt("macdValue",mv.toFixed(2),mv>=sv?"good":"bad");txt("macdState",mv>=sv?"MACD above signal":"MACD below signal");txt("bbWidth",(bb.width*100).toFixed(2)+"%");drawSmall("rsiChart",r,{min:0,max:100,guides:[30,50,70]});drawSmall("macdChart",m.hist,{hist:true,lines:[{values:m.line,color:"#B59CFF"},{values:m.sig,color:"#6E8BFF"}]});let recent=done.slice(-120),support=Math.min(...recent.map(c=>c.low)),resistance=Math.max(...recent.map(c=>c.high));$("levels").textContent="Recent 2-hour range ÃÂ· Potential support "+fmt(support)+" ÃÂ· Potential resistance "+fmt(resistance)+" ÃÂ· Last "+fmt(v.at(-1))}
 function backtest(){let done=candles.filter(c=>c.closeTime<Date.now());if(done.length<80)return;let v=done.map(c=>c.close),r=calcRSI(v),m=calcMACD(v),moves=[];for(let i=35;i<done.length-5;i++){let up=m.line[i]>m.sig[i]&&r[i]>50&&r[i]<70,down=m.line[i]<m.sig[i]&&r[i]<50&&r[i]>30;if(up||down)moves.push((done[i+5].close-done[i].close)/done[i].close*(up?1:-1))}if(!moves.length){txt("btTrades","0");txt("btWin","Ã¢ÂÂ");txt("btAvg","Ã¢ÂÂ");$("btNote").textContent="No qualifying setups in this sample.";return}let wins=moves.filter(x=>x>0).length,avg=moves.reduce((a,b)=>a+b,0)/moves.length;txt("btTrades",moves.length);txt("btWin",(100*wins/moves.length).toFixed(1)+"%");txt("btAvg",(avg>=0?"+":"")+(avg*100).toFixed(3)+"%",avg>=0?"good":"bad");$("btNote").textContent="Rule: MACD alignment plus RSI 50Ã¢ÂÂ70 for UP or 30Ã¢ÂÂ50 for DOWN; outcome measured five minutes later. "+done.length+" completed candles. No trading costs or execution effects included."}
-function analyze(){let completed=candles.filter(c=>c.closeTime<Date.now());if(completed.length<16)return;let c=completed,cl=c.map(x=>x.close),last=cl.at(-1),m5=(last-cl.at(-6))/cl.at(-6),m15=(last-cl.at(-15))/cl.at(-15),recent=c.slice(-5),bias=(recent.filter(x=>x.close>x.open).length-recent.filter(x=>x.close<x.open).length)/5,score=.5*Math.max(-1,Math.min(1,m5/.0015))+.3*Math.max(-1,Math.min(1,m15/.003))+.2*bias,up=Math.max(.25,Math.min(.75,.5+score*.25)),down=1-up,dir=score>=.25?"UP":score<=-.25?"DOWN":"NEUTRAL";analysis={up,down};txt("direction",dir==="UP"?"BULLISH Ã¢ÂÂ":dir==="DOWN"?"BEARISH Ã¢ÂÂ":"NEUTRAL", "signal "+(dir==="UP"?"good":dir==="DOWN"?"bad":"gold"));txt("signalBadge",dir+" momentum");txt("up",pct(up));txt("down",pct(down));$("upbar").style.width=pct(up);$("downbar").style.width=pct(down);txt("m5",(m5>=0?"+":"")+(m5*100).toFixed(3)+"%",m5>=0?"good":"bad");txt("m15",(m15>=0?"+":"")+(m15*100).toFixed(3)+"%",m15>=0?"good":"bad");txt("strength",Math.abs(score)>=.6?"Strong":Math.abs(score)>=.35?"Moderate":Math.abs(score)>=.25?"Developing":"Weak");txt("dataStatus","Live","good");txt("signalStatus",dir==="NEUTRAL"?"NO CLEAR SIGNAL":dir+" MOMENTUM");$("signalNote").textContent=dir==="NEUTRAL"?"Momentum is mixed or weak. Wait for clearer conditions.":"Momentum is "+dir.toLowerCase()+", but this is not a calibrated probability or a guarantee of settlement.";txt("analyzedAt","Updated "+new Date().toLocaleTimeString()+" ÃÂ· "+c.length+" completed candles");saveHistory(c.at(-1),{dir,up});updateEdgeDetector()}
+function analyze(){let completed=candles.filter(c=>c.closeTime<Date.now());if(completed.length<16)return;let c=completed,cl=c.map(x=>x.close),last=cl.at(-1),m5=(last-cl.at(-6))/cl.at(-6),m15=(last-cl.at(-15))/cl.at(-15),recent=c.slice(-5),bias=(recent.filter(x=>x.close>x.open).length-recent.filter(x=>x.close<x.open).length)/5,score=.5*Math.max(-1,Math.min(1,m5/.0015))+.3*Math.max(-1,Math.min(1,m15/.003))+.2*bias,up=Math.max(.25,Math.min(.75,.5+score*.25)),down=1-up,dir=score>=.25?"UP":score<=-.25?"DOWN":"NEUTRAL";analysis={up,down};txt("direction",dir==="UP"?"BULLISH Ã¢ÂÂ":dir==="DOWN"?"BEARISH Ã¢ÂÂ":"NEUTRAL", "signal "+(dir==="UP"?"good":dir==="DOWN"?"bad":"gold"));txt("signalBadge",dir+" momentum");animateNumber($("up"),"analyst-up",up,pct);animateNumber($("down"),"analyst-down",down,pct);$("upbar").style.width=pct(up);$("downbar").style.width=pct(down);txt("m5",(m5>=0?"+":"")+(m5*100).toFixed(3)+"%",m5>=0?"good":"bad");txt("m15",(m15>=0?"+":"")+(m15*100).toFixed(3)+"%",m15>=0?"good":"bad");txt("strength",Math.abs(score)>=.6?"Strong":Math.abs(score)>=.35?"Moderate":Math.abs(score)>=.25?"Developing":"Weak");txt("dataStatus","Live","good");txt("signalStatus",dir==="NEUTRAL"?"NO CLEAR SIGNAL":dir+" MOMENTUM");$("signalNote").textContent=dir==="NEUTRAL"?"Momentum is mixed or weak. Wait for clearer conditions.":"Momentum is "+dir.toLowerCase()+", but this is not a calibrated probability or a guarantee of settlement.";txt("analyzedAt","Updated "+new Date().toLocaleTimeString()+" ÃÂ· "+c.length+" completed candles");saveHistory(c.at(-1),{dir,up});updateEdgeDetector()}
 async function loadMarkets(){if(busy.markets)return;busy.markets=true;try{let r=await fetch("/api/kalshi/markets",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.detail||d.error||"Kalshi feed failed");markets=(d.markets||[]).filter(m=>String(m.ticker||"").startsWith("KXBTC15M-"));txt("feed","Connected","good");txt("count",markets.length);$("marketUpdated").textContent="Last refresh "+new Date().toLocaleTimeString();renderMarkets();if(chartMode==="kalshi")drawKalshiLine()}catch(e){txt("feed","Error","bad");$("markets").textContent="Market feed issue: "+e.message}finally{busy.markets=false}}
-function renderMarkets(){let host=$("markets");host.replaceChildren();if(!markets.length){host.textContent="No open BTC 15-minute contracts returned.";updateEdgeDetector();return}markets.forEach(m=>{let yes=prob(m.yes_bid),ya=prob(m.yes_ask),no=prob(m.no_bid),na=prob(m.no_ask),last=prob(m.last_price),mid=yes!==null&&ya!==null?(yes+ya)/2:null,card=document.createElement("div");card.className="market";let h=document.createElement("h3");h.textContent=m.title||m.subtitle||"Bitcoin market";let t=document.createElement("div");t.className="ticker";t.textContent=m.ticker||"";let g=document.createElement("div");g.className="grid";[["YES bid",yes],["YES ask",ya],["NO bid",no],["NO ask",na],["YES midpoint",mid],["Last trade",last],["Time remaining",m.close_time?countdown(new Date(m.close_time).getTime()):null],["Volume",m.volume??"â"]].forEach(([label,v])=>{let z=document.createElement("div");z.className="metric";let s=document.createElement("small");s.textContent=label;let b=document.createElement("strong");b.textContent=typeof v==="number"?(["YES midpoint","Last trade","YES bid","YES ask","NO bid","NO ask"].includes(label)?pct(v):"$"+v.toFixed(2)):v===null?"â":String(v);if(["YES midpoint","YES bid","YES ask","Last trade"].includes(label))b.classList.add("good");if(["NO bid","NO ask"].includes(label))b.classList.add("bad");z.append(s,b);g.append(z)});let p=document.createElement("p");p.className="muted note";p.textContent=analysis&&mid!==null?"VERDANT UP score "+pct(analysis.up)+" Â· Kalshi YES midpoint "+pct(mid)+".":"Model comparison unavailable.";card.append(h,t,g,p);host.append(card)});updateEdgeDetector()}
+function renderMarkets(){
+ const host=$("markets");
+ host.replaceChildren();
+ if(!markets.length){host.textContent="No open BTC 15-minute contracts returned.";updateEdgeDetector();return}
+ markets.forEach(m=>{
+  const yes=prob(m.yes_bid),ya=prob(m.yes_ask),no=prob(m.no_bid),na=prob(m.no_ask),
+        last=prob(m.last_price),mid=yes!==null&&ya!==null?(yes+ya)/2:null;
+  const card=document.createElement("div");card.className="market";
+  const h=document.createElement("h3");h.textContent=m.title||m.subtitle||"Bitcoin market";
+  const t=document.createElement("div");t.className="ticker";t.textContent=m.ticker||"";
+  const g=document.createElement("div");g.className="grid";
+  [
+   ["YES bid",yes],["YES ask",ya],["NO bid",no],["NO ask",na],
+   ["YES midpoint",mid],["Last trade",last],
+   ["Time remaining",m.close_time?countdown(new Date(m.close_time).getTime()):null],
+   ["Volume",m.volume??"â"]
+  ].forEach(([label,v])=>{
+   const z=document.createElement("div");z.className="metric";
+   const small=document.createElement("small");small.textContent=label;
+   const strong=document.createElement("strong");
+   const key=String(m.ticker||"unknown")+"|"+label;
+   if(typeof v==="number"&&["YES bid","YES ask","NO bid","NO ask","YES midpoint","Last trade"].includes(label)){
+    animateNumber(strong,key,v,quoteDollars);
+   }else if(label==="Volume"&&v!==null&&v!=="â"){
+    strong.textContent=Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
+   }else{
+    strong.textContent=v===null?"â":String(v);
+   }
+   if(["YES midpoint","YES bid","YES ask","Last trade"].includes(label))strong.classList.add("good");
+   if(["NO bid","NO ask"].includes(label))strong.classList.add("bad");
+   z.append(small,strong);g.append(z);
+  });
+  const p=document.createElement("p");p.className="muted note";
+  p.textContent=analysis&&mid!==null?"VERDANT UP score "+pct(analysis.up)+" Â· Kalshi YES midpoint "+quoteDollars(mid)+".":"Model comparison unavailable.";
+  card.append(h,t,g,p);host.append(card);
+ });
+ updateEdgeDetector();
+}
 
 function updateEdgeDetector(){
  const m=markets.find(x=>String(x.ticker||"").startsWith("KXBTC15M-")&&x.status==="active")||markets.find(x=>String(x.ticker||"").startsWith("KXBTC15M-"));
