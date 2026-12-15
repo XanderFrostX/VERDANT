@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
 const crypto = require("crypto");
+const fs = require("fs");
 const WebSocket = require("ws");
 
 const app = express();
@@ -9,6 +10,41 @@ const KALSHI_BASE = "https://external-api.kalshi.com/trade-api/v2";
 const KALSHI_WS = "wss://external-api-ws.kalshi.com/trade-api/ws/v2";
 const BINANCE_BASE = "https://data-api.binance.vision/api/v3";
 const SERIES = "KXBTC15M";
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
+const LEDGER_FILE = path.join(DATA_DIR, "verdant-predictions.json");
+let predictionLedger = [];
+let ledgerPersistent = false;
+function loadLedger() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); predictionLedger = JSON.parse(fs.readFileSync(LEDGER_FILE, "utf8")); if (!Array.isArray(predictionLedger)) predictionLedger = []; ledgerPersistent = Boolean(process.env.DATA_DIR); }
+  catch (error) { if (error.code !== "ENOENT") console.error("Prediction ledger load issue:", error.message); predictionLedger = []; try { fs.mkdirSync(DATA_DIR, { recursive: true }); ledgerPersistent = Boolean(process.env.DATA_DIR); } catch (_) { ledgerPersistent = false; } }
+}
+function saveLedger() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); const tmp = LEDGER_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(predictionLedger, null, 2)); fs.renameSync(tmp, LEDGER_FILE); ledgerPersistent = Boolean(process.env.DATA_DIR); }
+  catch (error) { ledgerPersistent = false; console.error("Prediction ledger save failed:", error.message); }
+}
+function predictionSummary() {
+  const resolved = predictionLedger.filter(p => p.status === "resolved");
+  const correct = resolved.filter(p => p.correct).length;
+  const rate = rows => rows.length ? 100 * rows.filter(p => p.correct).length / rows.length : null;
+  const recent = resolved.slice().sort((a,b) => new Date(b.resolved_at)-new Date(a.resolved_at)).slice(0,10);
+  const ups = resolved.filter(p => p.direction === "UP"), downs = resolved.filter(p => p.direction === "DOWN");
+  return { resolved: resolved.length, correct, incorrect: resolved.length-correct, pending: predictionLedger.filter(p => p.status === "pending").length, win_rate: rate(resolved), last10_rate: rate(recent), up_rate: rate(ups), down_rate: rate(downs) };
+}
+async function resolvePredictions() {
+  const due = predictionLedger.filter(p => p.status === "pending" && p.close_time && Date.now() > new Date(p.close_time).getTime() + 15000).slice(0,30);
+  for (const p of due) {
+    try {
+      const data = await getJson(`${KALSHI_BASE}/markets/${encodeURIComponent(p.ticker)}`);
+      const m = data.market || data;
+      const raw = String(m.result || m.market_result || m.settlement_result || "").toLowerCase();
+      if (["yes", "no"].includes(raw)) {
+        p.market_result = raw.toUpperCase(); p.status = "resolved";
+        p.correct = (p.direction === "UP" && raw === "yes") || (p.direction === "DOWN" && raw === "no");
+        p.resolved_at = new Date().toISOString(); saveLedger();
+      } else if (["void", "invalid"].includes(raw)) { p.market_result = raw.toUpperCase(); p.status = "void"; p.resolved_at = new Date().toISOString(); saveLedger(); }
+    } catch (error) { console.warn("Settlement lookup pending for", p.ticker, error.message); }
+  }
+}
 
 let marketCache = [];
 let marketCacheAt = 0;
@@ -52,11 +88,12 @@ function normalizeMarket(m) {
     no_bid: m.no_bid_dollars ?? m.no_bid,
     no_ask: m.no_ask_dollars ?? m.no_ask,
     last_price: m.last_price_dollars ?? m.last_price,
-    volume: m.volume_fp ?? m.volume ?? m.volume_24h_fp ?? m.volume_24h ?? "—",
+    volume: m.volume_fp ?? m.volume ?? m.volume_24h_fp ?? m.volume_24h ?? "â",
     open_time: m.open_time || m.open_ts || null,
     close_time: m.close_time || m.close_ts || null,
     event_ticker: m.event_ticker || null,
-    series_ticker: m.series_ticker || SERIES
+    series_ticker: m.series_ticker || SERIES,
+    result: m.result || m.market_result || m.settlement_result || null
   };
 }
 
@@ -259,6 +296,8 @@ function connectKalshiWebSocket() {
   });
 }
 
+app.use(express.json({ limit: "32kb" }));
+
 app.get("/api/health", (_req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({
@@ -270,6 +309,33 @@ app.get("/api/health", (_req, res) => {
     kalshi_last_error: kalshiWsLastError,
     kalshi_credentials_configured: hasKalshiCredentials()
   });
+});
+
+app.get("/api/predictions", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  const predictions = predictionLedger.slice().sort((a,b) => new Date(b.recorded_at)-new Date(a.recorded_at));
+  res.json({ predictions, summary: predictionSummary(), storage_persistent: ledgerPersistent, timestamp: Date.now() });
+});
+
+app.post("/api/predictions", (req, res) => {
+  const b = req.body || {};
+  const ticker = String(b.ticker || "").trim();
+  const direction = String(b.direction || "").toUpperCase();
+  if (!ticker.startsWith(`${SERIES}-`) || !["UP", "DOWN", "NEUTRAL"].includes(direction)) return res.status(400).json({ error: "Invalid prediction payload" });
+  const existing = predictionLedger.find(p => p.ticker === ticker);
+  if (existing) return res.status(200).json({ prediction: existing, duplicate: true });
+  const prediction = {
+    ticker, title: String(b.title || ticker).slice(0,240), direction,
+    up_score: Number.isFinite(Number(b.up_score)) ? Number(b.up_score) : null,
+    confidence: Number.isFinite(Number(b.confidence)) ? Math.max(0,Math.min(100,Number(b.confidence))) : null,
+    score: Number.isFinite(Number(b.score)) ? Number(b.score) : null,
+    btc_price: Number.isFinite(Number(b.btc_price)) ? Number(b.btc_price) : null,
+    model_version: String(b.model_version || "VERDANT-EARLY-2").slice(0,80),
+    open_time: b.open_time || null, close_time: b.close_time || null,
+    recorded_at: new Date().toISOString(), status: direction === "NEUTRAL" ? "no_call" : "pending", market_result: null, correct: null
+  };
+  predictionLedger.push(prediction); saveLedger();
+  res.status(201).json({ prediction, storage_persistent: ledgerPersistent });
 });
 
 app.get("/api/btc/price", async (_req, res) => {
@@ -351,8 +417,12 @@ app.get("/api/kalshi/market/:ticker", async (req, res) => {
 app.use(express.static(path.join(__dirname, "public")));
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 
+loadLedger();
+
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`VERDANT server listening on ${PORT}`);
+  setInterval(() => resolvePredictions().catch(error => console.error("Prediction settlement check failed:", error.message)), 45000);
+  resolvePredictions().catch(() => {});
   if (hasKalshiCredentials()) {
     connectKalshiWebSocket();
     refreshKalshiMarkets().catch(error => console.error("Initial Kalshi REST refresh failed:", error.message));
